@@ -707,22 +707,22 @@ export const AddPurchaseModal: React.FC<AddPurchaseModalProps> = ({
 
                 {/* Datas: para Assinatura (Início + Encerra opcional) ou Parcelas (1ª parcela + Termina em) */}
                 {isRecurring ? (
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="min-w-0">
                       <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
-                        <Calendar className="w-3 h-3" />
+                        <Calendar className="w-3 h-3 shrink-0" />
                         Começa em
                       </label>
                       <input
                         type="month"
                         value={startMonth}
                         onChange={(e) => setStartMonth(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900"
+                        className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900"
                       />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
-                        <Calendar className="w-3 h-3 text-slate-400" />
+                        <Calendar className="w-3 h-3 text-slate-400 shrink-0" />
                         Cancelar em (opc.)
                       </label>
                       <input
@@ -730,28 +730,28 @@ export const AddPurchaseModal: React.FC<AddPurchaseModalProps> = ({
                         min={startMonth}
                         value={recurringEndMonth}
                         onChange={(e) => setRecurringEndMonth(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900"
+                        className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900"
                       />
                     </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="min-w-0">
                       <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
-                        <Calendar className="w-3 h-3" />
+                        <Calendar className="w-3 h-3 shrink-0" />
                         {installments > 1 ? '1ª parcela' : 'Mês da fatura'}
                       </label>
                       <input
                         type="month"
                         value={startMonth}
                         onChange={(e) => setStartMonth(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900"
+                        className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900"
                       />
                     </div>
 
-                    <div>
+                    <div className="min-w-0">
                       <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
-                        <Calendar className="w-3 h-3 text-emerald-600" />
+                        <Calendar className="w-3 h-3 text-emerald-600 shrink-0" />
                         Termina em
                       </label>
                       <input
@@ -759,7 +759,7 @@ export const AddPurchaseModal: React.FC<AddPurchaseModalProps> = ({
                         min={startMonth}
                         value={endMonth}
                         onChange={(e) => handleEndMonthChange(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900"
+                        className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900"
                       />
                     </div>
                   </div>

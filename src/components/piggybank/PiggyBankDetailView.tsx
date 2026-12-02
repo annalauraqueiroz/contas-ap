@@ -225,19 +225,19 @@ export const PiggyBankDetailView: React.FC<PiggyBankDetailViewProps> = ({
             </p>
           )}
 
-          <div className="grid grid-cols-12 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
             <input
               type="text"
               placeholder="Descrição opcional (ex: Sobra do mês, Extra...)"
               value={noteInput}
               onChange={(e) => setNoteInput(e.target.value)}
-              className="col-span-7 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-900 focus:bg-white focus:border-emerald-500 focus:outline-none"
+              className="sm:col-span-7 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-900 focus:bg-white focus:border-emerald-500 focus:outline-none"
             />
             <input
               type="date"
               value={dateInput}
               onChange={(e) => setDateInput(e.target.value)}
-              className="col-span-5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-700 focus:bg-white focus:border-emerald-500 focus:outline-none"
+              className="sm:col-span-5 w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-700 focus:bg-white focus:border-emerald-500 focus:outline-none"
             />
           </div>
 

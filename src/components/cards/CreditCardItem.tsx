@@ -395,19 +395,19 @@ export const CreditCardItem: React.FC<CreditCardItemProps> = ({
         </div>
 
         {!isReordering && (
-          <div className="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="truncate">
+          <div className="mt-3 pt-2.5 border-t border-white/15 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="whitespace-nowrap">
                 Seu: <strong className="tabular-nums">{formatBRL(cs.ownerNetInCard)}</strong>
               </span>
               {profile.hasPartner && (
-                <span className="truncate">
+                <span className="whitespace-nowrap">
                   {partnerName}:{' '}
                   <strong className="tabular-nums">{formatBRL(cs.partnerShareInCard)}</strong>
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center justify-end gap-1.5 shrink-0">
               {cs.invoiceTotal > 0 && (
                 <button
                   type="button"
