@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Production build
+dist/
+
+# Environment variables & secrets
+.env
+.env.local
+.env.*.local
+
+# Personal backups / spreadsheets (nunca versionar dados pessoais!)
+*.csv
+*backup*.json
+meus-dados*.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

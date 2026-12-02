@@ -1,0 +1,588 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pt-safe {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes celebrate-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.95) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes confetti-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(10deg);
+  }
+}
+
+.animate-celebrate-pop {
+  animation: celebrate-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-confetti {
+  display: inline-block;
+  animation: confetti-float 2.2s ease-in-out infinite;
+}
+
+.animate-confetti-delay {
+  display: inline-block;
+  animation: confetti-float 2.6s ease-in-out 0.4s infinite;
+}
+
+/* ============================================================================
+   TEMA: LAVANDA & LILÁS (CLARO)
+   Mantém escala monotônica (50 claro -> 950 escuro) para contraste AA+ em tudo
+   ============================================================================ */
+html[data-theme="lavender"] {
+  --color-slate-50: #f7f5ff;
+  --color-slate-100: #ede9fe;
+  --color-slate-200: #ddd6fe;
+  --color-slate-300: #c4b5fd;
+  --color-slate-400: #9382be;
+  --color-slate-500: #685894;
+  --color-slate-600: #4f4078;
+  --color-slate-700: #3b2d61;
+  --color-slate-800: #311f5e;
+  --color-slate-900: #221347;
+  --color-slate-950: #140a2e;
+
+  --color-emerald-50: #f5f3ff;
+  --color-emerald-100: #ede9fe;
+  --color-emerald-200: #ddd6fe;
+  --color-emerald-300: #c4b5fd;
+  --color-emerald-400: #a78bfa;
+  --color-emerald-500: #8b5cf6;
+  --color-emerald-600: #7c3aed;
+  --color-emerald-700: #6d28d9;
+  --color-emerald-800: #5b21b6;
+  --color-emerald-900: #4c1d95;
+  --color-emerald-950: #2e1065;
+
+  --color-teal-50: #eef2ff;
+  --color-teal-600: #6366f1;
+  --color-teal-900: #312e81;
+
+  --color-indigo-50: #eff6ff;
+  --color-indigo-100: #dbeafe;
+  --color-indigo-200: #bfdbfe;
+  --color-indigo-300: #93c5fd;
+  --color-indigo-400: #60a5fa;
+  --color-indigo-500: #3b82f6;
+  --color-indigo-600: #2563eb;
+  --color-indigo-700: #1d4ed8;
+  --color-indigo-900: #1e3a8a;
+  --color-indigo-950: #172554;
+}
+
+/* ============================================================================
+   TEMA: ESCURO (NOTURNO)
+   ============================================================================ */
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] body,
+html[data-theme="dark"] .bg-slate-50 {
+  background-color: #090d16 !important;
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .bg-white {
+  background-color: #111827 !important;
+}
+
+html[data-theme="dark"] .ring-white {
+  --tw-ring-color: #111827 !important;
+}
+
+html[data-theme="dark"] .bg-white\/90 {
+  background-color: rgba(15, 23, 42, 0.94) !important;
+}
+
+html[data-theme="dark"] .bg-white\/95 {
+  background-color: rgba(17, 24, 39, 0.96) !important;
+}
+
+html[data-theme="dark"] .bg-white\/70 {
+  background-color: rgba(17, 24, 39, 0.78) !important;
+}
+
+html[data-theme="dark"] .bg-slate-50\/70,
+html[data-theme="dark"] .bg-slate-50\/90 {
+  background-color: rgba(15, 23, 42, 0.78) !important;
+}
+
+html[data-theme="dark"] .bg-slate-100,
+html[data-theme="dark"] .bg-slate-100\/80 {
+  background-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .bg-slate-200,
+html[data-theme="dark"] .bg-slate-200\/70 {
+  background-color: #293548 !important;
+}
+
+html[data-theme="dark"] .hover\:bg-slate-50:hover,
+html[data-theme="dark"] .hover\:bg-slate-100:hover,
+html[data-theme="dark"] .hover\:bg-slate-100\/80:hover,
+html[data-theme="dark"] .hover\:bg-white:hover,
+html[data-theme="dark"] .hover\:bg-white\/70:hover {
+  background-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .hover\:bg-slate-200:hover {
+  background-color: #334155 !important;
+}
+
+html[data-theme="dark"] .focus\:bg-white:focus {
+  background-color: #0f172a !important;
+}
+
+/* Bordas e divisores no escuro */
+html[data-theme="dark"] .border-slate-100,
+html[data-theme="dark"] .border-slate-200,
+html[data-theme="dark"] .border-slate-200\/80,
+html[data-theme="dark"] .border-slate-200\/90,
+html[data-theme="dark"] .border-slate-300 {
+  border-color: #263244 !important;
+}
+
+html[data-theme="dark"] .divide-slate-100 > :not(:last-child) {
+  border-color: #1f2937 !important;
+}
+
+/* Textos principais no escuro (contraste AA+) */
+html[data-theme="dark"] .text-slate-900 {
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] .text-slate-700 {
+  color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] .text-slate-500 {
+  color: #a3b3c9 !important;
+}
+
+html[data-theme="dark"] .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+/* Superfícies suaves coloridas no escuro */
+html[data-theme="dark"] .bg-emerald-50,
+html[data-theme="dark"] .bg-emerald-50\/70,
+html[data-theme="dark"] .bg-emerald-50\/90,
+html[data-theme="dark"] .bg-emerald-50\/45,
+html[data-theme="dark"] .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+}
+
+html[data-theme="dark"] .from-emerald-50,
+html[data-theme="dark"] .from-amber-50 {
+  --tw-gradient-from: rgba(16, 185, 129, 0.18) !important;
+  --tw-gradient-via: rgba(16, 185, 129, 0.13) !important;
+  --tw-gradient-to: rgba(20, 184, 166, 0.16) !important;
+}
+
+html[data-theme="dark"] .border-emerald-100,
+html[data-theme="dark"] .border-emerald-200,
+html[data-theme="dark"] .border-emerald-200\/80 {
+  border-color: rgba(52, 211, 153, 0.32) !important;
+}
+
+html[data-theme="dark"] .text-emerald-600,
+html[data-theme="dark"] .text-emerald-700,
+html[data-theme="dark"] .text-emerald-800,
+html[data-theme="dark"] .text-emerald-900,
+html[data-theme="dark"] .text-emerald-900\/85,
+html[data-theme="dark"] .text-emerald-950 {
+  color: #6ee7b7 !important;
+}
+
+html[data-theme="dark"] .bg-indigo-50,
+html[data-theme="dark"] .bg-indigo-50\/90,
+html[data-theme="dark"] .bg-indigo-50\/50 {
+  background-color: rgba(99, 102, 241, 0.18) !important;
+}
+
+html[data-theme="dark"] .border-indigo-200 {
+  border-color: rgba(129, 140, 248, 0.35) !important;
+}
+
+html[data-theme="dark"] .text-indigo-600,
+html[data-theme="dark"] .text-indigo-700,
+html[data-theme="dark"] .text-indigo-900,
+html[data-theme="dark"] .text-indigo-950 {
+  color: #a5b4fc !important;
+}
+
+html[data-theme="dark"] .bg-amber-50,
+html[data-theme="dark"] .bg-amber-50\/45,
+html[data-theme="dark"] .bg-amber-100,
+html[data-theme="dark"] .hover\:bg-amber-200:hover {
+  background-color: rgba(245, 158, 11, 0.18) !important;
+}
+
+html[data-theme="dark"] .border-amber-200,
+html[data-theme="dark"] .border-amber-300,
+html[data-theme="dark"] .border-amber-300\/80 {
+  border-color: rgba(251, 191, 36, 0.38) !important;
+}
+
+html[data-theme="dark"] .text-amber-700,
+html[data-theme="dark"] .text-amber-800,
+html[data-theme="dark"] .text-amber-900 {
+  color: #fde68a !important;
+}
+
+html[data-theme="dark"] .bg-rose-50,
+html[data-theme="dark"] .hover\:bg-rose-100:hover {
+  background-color: rgba(244, 63, 94, 0.18) !important;
+}
+
+html[data-theme="dark"] .text-rose-600,
+html[data-theme="dark"] .text-rose-700 {
+  color: #fda4af !important;
+}
+
+/* Células fixas da tabela anual opacas no escuro (sem vazar texto ao rolar) */
+html[data-theme="dark"] td.sticky.bg-slate-50,
+html[data-theme="dark"] th.sticky.bg-slate-50 {
+  background-color: #162032 !important;
+}
+html[data-theme="dark"] td.sticky.bg-emerald-50 {
+  background-color: #0d2b23 !important;
+}
+html[data-theme="dark"] td.sticky.bg-indigo-50 {
+  background-color: #1a203d !important;
+}
+
+/* Botões sólidos escuros e claros no escuro (garantia de contraste!) */
+html[data-theme="dark"] .bg-slate-900 {
+  background-color: #1e293b !important;
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .bg-emerald-400,
+html[data-theme="dark"] .bg-emerald-500,
+html[data-theme="dark"] .bg-amber-400,
+html[data-theme="dark"] .bg-amber-500 {
+  color: #06281e !important;
+}
+
+html[data-theme="dark"] .bg-gradient-to-br .bg-white {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  color: #064e3b !important;
+}
+
+html[data-theme="dark"] .bg-gradient-to-br .bg-white svg {
+  color: #047857 !important;
+}
+
+html[data-theme="dark"] .bg-white\/95.text-slate-900 {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  color: #0f172a !important;
+}
+
+/* ============================================================================
+   TEMA: GIRLY PINK (ESCURO / NOTURNO)
+   Escala monotônica de rosa (50 claro -> 950 escuro) para contraste perfeito!
+   ============================================================================ */
+html[data-theme="pink"] {
+  color-scheme: dark;
+
+  --color-emerald-50: #fdf2f8;
+  --color-emerald-100: #fce7f3;
+  --color-emerald-200: #fbcfe8;
+  --color-emerald-300: #f9a8d4;
+  --color-emerald-400: #f472b6;
+  --color-emerald-500: #ec4899;
+  --color-emerald-600: #db2777;
+  --color-emerald-700: #be185d;
+  --color-emerald-800: #9d174d;
+  --color-emerald-900: #7a113c;
+  --color-emerald-950: #470822;
+
+  --color-teal-50: #fff1f2;
+  --color-teal-600: #e11d48;
+  --color-teal-900: #5f0d2d;
+
+  --color-indigo-50: #fdf4ff;
+  --color-indigo-100: #fae8ff;
+  --color-indigo-200: #f5d0fe;
+  --color-indigo-300: #f0abfc;
+  --color-indigo-400: #e879f9;
+  --color-indigo-500: #d946ef;
+  --color-indigo-600: #a21caf;
+  --color-indigo-700: #86198f;
+  --color-indigo-900: #581c87;
+  --color-indigo-950: #3b0764;
+}
+
+html[data-theme="pink"] body,
+html[data-theme="pink"] .bg-slate-50 {
+  background-color: #120810 !important;
+  color: #fff5fa;
+}
+
+html[data-theme="pink"] .bg-white {
+  background-color: #1c0e19 !important;
+}
+
+html[data-theme="pink"] .ring-white {
+  --tw-ring-color: #1c0e19 !important;
+}
+
+html[data-theme="pink"] .bg-white\/90 {
+  background-color: rgba(24, 11, 21, 0.94) !important;
+}
+
+html[data-theme="pink"] .bg-white\/95 {
+  background-color: rgba(28, 14, 25, 0.96) !important;
+}
+
+html[data-theme="pink"] .bg-white\/70 {
+  background-color: rgba(28, 14, 25, 0.78) !important;
+}
+
+html[data-theme="pink"] .bg-slate-50\/70,
+html[data-theme="pink"] .bg-slate-50\/90 {
+  background-color: rgba(34, 16, 30, 0.78) !important;
+}
+
+html[data-theme="pink"] .bg-slate-100,
+html[data-theme="pink"] .bg-slate-100\/80 {
+  background-color: #2b1526 !important;
+}
+
+html[data-theme="pink"] .bg-slate-200,
+html[data-theme="pink"] .bg-slate-200\/70 {
+  background-color: #3a1c33 !important;
+}
+
+html[data-theme="pink"] .hover\:bg-slate-50:hover,
+html[data-theme="pink"] .hover\:bg-slate-100:hover,
+html[data-theme="pink"] .hover\:bg-slate-100\/80:hover,
+html[data-theme="pink"] .hover\:bg-white:hover,
+html[data-theme="pink"] .hover\:bg-white\/70:hover {
+  background-color: #31172b !important;
+}
+
+html[data-theme="pink"] .hover\:bg-slate-200:hover {
+  background-color: #46223d !important;
+}
+
+html[data-theme="pink"] .focus\:bg-white:focus {
+  background-color: #241120 !important;
+}
+
+html[data-theme="pink"] .border-slate-100,
+html[data-theme="pink"] .border-slate-200,
+html[data-theme="pink"] .border-slate-200\/80,
+html[data-theme="pink"] .border-slate-200\/90,
+html[data-theme="pink"] .border-slate-300 {
+  border-color: #422039 !important;
+}
+
+html[data-theme="pink"] .divide-slate-100 > :not(:last-child) {
+  border-color: #32182b !important;
+}
+
+/* Textos claros de alto contraste no Girly Pink escuro */
+html[data-theme="pink"] .text-slate-900 {
+  color: #fff5fa !important;
+}
+
+html[data-theme="pink"] .text-slate-800 {
+  color: #fce7f3 !important;
+}
+
+html[data-theme="pink"] .text-slate-700 {
+  color: #f9d5e8 !important;
+}
+
+html[data-theme="pink"] .text-slate-600 {
+  color: #edb8d5 !important;
+}
+
+html[data-theme="pink"] .text-slate-500 {
+  color: #d69bbe !important;
+}
+
+html[data-theme="pink"] .text-slate-400 {
+  color: #c283a9 !important;
+}
+
+html[data-theme="pink"] .bg-slate-900 {
+  background-color: #38142b !important;
+  color: #fff5fa !important;
+}
+
+html[data-theme="pink"] .from-slate-900 {
+  --tw-gradient-from: #3b102c !important;
+  --tw-gradient-via: #2c0c22 !important;
+  --tw-gradient-to: #4d1539 !important;
+}
+
+html[data-theme="pink"] .bg-slate-800,
+html[data-theme="pink"] .bg-slate-800\/70 {
+  background-color: #2c1224 !important;
+}
+
+html[data-theme="pink"] .border-slate-800 {
+  border-color: #542042 !important;
+}
+
+/* Superfícies suaves coloridas no Girly Pink escuro */
+html[data-theme="pink"] .bg-emerald-50,
+html[data-theme="pink"] .bg-emerald-50\/70,
+html[data-theme="pink"] .bg-emerald-50\/90,
+html[data-theme="pink"] .bg-emerald-50\/45,
+html[data-theme="pink"] .bg-emerald-100 {
+  background-color: rgba(236, 72, 153, 0.18) !important;
+}
+
+html[data-theme="pink"] .from-emerald-50,
+html[data-theme="pink"] .from-amber-50 {
+  --tw-gradient-from: rgba(236, 72, 153, 0.2) !important;
+  --tw-gradient-via: rgba(219, 39, 119, 0.15) !important;
+  --tw-gradient-to: rgba(225, 29, 72, 0.18) !important;
+}
+
+html[data-theme="pink"] .border-emerald-100,
+html[data-theme="pink"] .border-emerald-200,
+html[data-theme="pink"] .border-emerald-200\/80 {
+  border-color: rgba(244, 114, 182, 0.36) !important;
+}
+
+html[data-theme="pink"] .text-emerald-600,
+html[data-theme="pink"] .text-emerald-700,
+html[data-theme="pink"] .text-emerald-800,
+html[data-theme="pink"] .text-emerald-900,
+html[data-theme="pink"] .text-emerald-900\/85,
+html[data-theme="pink"] .text-emerald-950 {
+  color: #fbcfe8 !important;
+}
+
+html[data-theme="pink"] .bg-indigo-50,
+html[data-theme="pink"] .bg-indigo-50\/90,
+html[data-theme="pink"] .bg-indigo-50\/50 {
+  background-color: rgba(217, 70, 239, 0.18) !important;
+}
+
+html[data-theme="pink"] .border-indigo-200 {
+  border-color: rgba(232, 121, 249, 0.36) !important;
+}
+
+html[data-theme="pink"] .text-indigo-600,
+html[data-theme="pink"] .text-indigo-700,
+html[data-theme="pink"] .text-indigo-900,
+html[data-theme="pink"] .text-indigo-950 {
+  color: #f5d0fe !important;
+}
+
+html[data-theme="pink"] .bg-amber-50,
+html[data-theme="pink"] .bg-amber-50\/45,
+html[data-theme="pink"] .bg-amber-100,
+html[data-theme="pink"] .hover\:bg-amber-200:hover {
+  background-color: rgba(245, 158, 11, 0.18) !important;
+}
+
+html[data-theme="pink"] .border-amber-200,
+html[data-theme="pink"] .border-amber-300,
+html[data-theme="pink"] .border-amber-300\/80 {
+  border-color: rgba(251, 191, 36, 0.38) !important;
+}
+
+html[data-theme="pink"] .text-amber-700,
+html[data-theme="pink"] .text-amber-800,
+html[data-theme="pink"] .text-amber-900 {
+  color: #fde68a !important;
+}
+
+html[data-theme="pink"] .bg-rose-50,
+html[data-theme="pink"] .hover\:bg-rose-100:hover {
+  background-color: rgba(244, 63, 94, 0.2) !important;
+}
+
+html[data-theme="pink"] .text-rose-600,
+html[data-theme="pink"] .text-rose-700 {
+  color: #fda4af !important;
+}
+
+/* Células fixas da tabela anual opacas no Girly Pink escuro */
+html[data-theme="pink"] td.sticky.bg-slate-50,
+html[data-theme="pink"] th.sticky.bg-slate-50 {
+  background-color: #241120 !important;
+}
+html[data-theme="pink"] td.sticky.bg-emerald-50 {
+  background-color: #3a1228 !important;
+}
+html[data-theme="pink"] td.sticky.bg-indigo-50 {
+  background-color: #32133e !important;
+}
+
+/* Botões claros dentro de cards escuros no Girly Pink (contraste escuro garantido!) */
+html[data-theme="pink"] .bg-emerald-400,
+html[data-theme="pink"] .bg-emerald-500,
+html[data-theme="pink"] .bg-amber-400,
+html[data-theme="pink"] .bg-amber-500 {
+  color: #26091b !important;
+}
+
+html[data-theme="pink"] .bg-gradient-to-br .bg-white {
+  background-color: rgba(255, 245, 250, 0.95) !important;
+  color: #831843 !important;
+}
+
+html[data-theme="pink"] .bg-gradient-to-br .bg-white svg {
+  color: #be185d !important;
+}
+
+html[data-theme="pink"] .bg-white\/95.text-slate-900 {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  color: #4a1230 !important;
+}

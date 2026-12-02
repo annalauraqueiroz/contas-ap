@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f472b6"/>
+      <stop offset="50%" stop-color="#ec4899"/>
+      <stop offset="100%" stop-color="#9d174d"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Moedinha dourada -->
+  <circle cx="332" cy="176" r="40" fill="url(#coin)" stroke="#fef3c7" stroke-width="6"/>
+  <!-- Casinha -->
+  <path d="M256 138 L126 244 L154 244 L154 366 Q154 388 176 388 L336 388 Q358 388 358 366 L358 244 L386 244 Z" fill="#ffffff"/>
+  <path d="M126 244 L256 138 L386 244" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Letras AP -->
+  <text x="256" y="330" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="112" font-weight="800" fill="#9d174d">AP</text>
+</svg>
