@@ -52,10 +52,7 @@ export const PiggyBankTab: React.FC<PiggyBankTabProps> = ({
           goal={selectedGoal}
           onBack={() => setSelectedGoalId(null)}
           onEditGoal={() => openEditModal(selectedGoal)}
-          onDeleteGoal={() => {
-            onDeleteGoal(selectedGoal.id);
-            setSelectedGoalId(null);
-          }}
+          onDeleteGoal={() => onDeleteGoal(selectedGoal.id)}
           onAddEntry={(entry) => onAddEntry(selectedGoal.id, entry)}
           onDeleteEntry={(entryId) => onDeleteEntry(selectedGoal.id, entryId)}
         />

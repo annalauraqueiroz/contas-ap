@@ -459,10 +459,7 @@ export const EditFixedBillModal: React.FC<EditFixedBillModalProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  if (window.confirm(`Remover "${bill.name}"?`)) {
-                    onDelete(bill.id);
-                    onClose();
-                  }
+                  onDelete(bill.id);
                 }}
                 className="p-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 transition"
                 aria-label="Excluir"

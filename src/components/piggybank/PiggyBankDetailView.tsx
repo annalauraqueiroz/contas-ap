@@ -88,11 +88,7 @@ export const PiggyBankDetailView: React.FC<PiggyBankDetailViewProps> = ({
 
         <ActionIconButtons
           onEdit={onEditGoal}
-          onDelete={() => {
-            if (window.confirm(`Excluir a caixinha "${goal.name}" e todo o histórico dela?`)) {
-              onDeleteGoal();
-            }
-          }}
+          onDelete={onDeleteGoal}
           editLabel="Editar caixinha"
           deleteLabel="Excluir caixinha"
         />
@@ -323,11 +319,7 @@ export const PiggyBankDetailView: React.FC<PiggyBankDetailViewProps> = ({
                     </p>
                     <button
                       type="button"
-                      onClick={() => {
-                        if (window.confirm('Remover esta movimentação do histórico?')) {
-                          onDeleteEntry(entry.id);
-                        }
-                      }}
+                      onClick={() => onDeleteEntry(entry.id)}
                       className="p-1.5 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition"
                       aria-label="Excluir movimentação"
                     >

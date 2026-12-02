@@ -180,10 +180,7 @@ export const CardsTab: React.FC<CardsTabProps> = ({
                 onDragEnd={() => setDraggedCardIdx(null)}
                 onMoveCard={(toIndex) => onReorderCards(cardIndex, toIndex)}
                 onSetDefaultCard={() => onSetDefaultCard(cs.card.id)}
-                onDeleteCard={() => {
-                  if (selectedCardId === cs.card.id) onSelectCard(null);
-                  onDeleteCard(cs.card.id);
-                }}
+                onDeleteCard={() => onDeleteCard(cs.card.id)}
                 onUpdateCard={(updates) => onUpdateCard(cs.card.id, updates)}
                 onToggleCardPaid={() => onToggleCardPaid(cs.card.id)}
                 onOpenAddPurchase={() => onOpenAddPurchase(cs.card.id)}

@@ -382,9 +382,7 @@ export const CreditCardItem: React.FC<CreditCardItemProps> = ({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (window.confirm(`Remover o cartão "${cs.card.name}"?`)) {
-                      onDeleteCard();
-                    }
+                    onDeleteCard();
                   }}
                   className="p-1.5 rounded-xl bg-black/15 hover:bg-black/30 text-white/80 hover:text-white transition"
                   aria-label={`Remover cartão ${cs.card.name}`}

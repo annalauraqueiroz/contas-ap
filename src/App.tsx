@@ -9,7 +9,7 @@ import {
 } from './types/finance';
 import { createDemoState, createEmptyState } from './data/templates';
 import { clearAllLocalData } from './services/storage';
-import { calculateMonthSummary } from './utils/calculations';
+import { calculateMonthSummary, formatBRL } from './utils/calculations';
 import { useAppPreferences } from './hooks/useAppPreferences';
 import { useCloudSync } from './hooks/useCloudSync';
 import { StarterTemplate, useFinanceStore } from './hooks/useFinanceStore';
@@ -24,6 +24,7 @@ import { AddPurchaseModal } from './components/AddPurchaseModal';
 import { CycleOnboardingModal } from './components/CycleOnboardingModal';
 import { EditFixedBillModal } from './components/EditFixedBillModal';
 import { WelcomeTourModal } from './components/WelcomeTourModal';
+import { ConfirmDialog } from './components/ui/ConfirmDialog';
 
 interface AddModalDefaults {
   cardId?: string;
@@ -60,6 +61,12 @@ export function App() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [modalDefaults, setModalDefaults] = useState<AddModalDefaults>({});
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    message: string;
+    confirmLabel?: string;
+    onConfirm: () => void;
+  } | null>(null);
 
   const summary = useMemo(() => calculateMonthSummary(state, monthKey), [state, monthKey]);
   const paymentMonthSummary = useMemo(
@@ -119,6 +126,92 @@ export function App() {
     setIsBillModalOpen(true);
   };
 
+  // Confirmação unificada para toda ação de exclusão no app
+  const requestDeleteTransaction = (txId: string) => {
+    const tx = state.transactions.find((t) => t.id === txId);
+    if (!tx) return;
+    const title = tx.isRecurring
+      ? 'Excluir assinatura?'
+      : tx.installments > 1
+      ? 'Excluir parcelamento?'
+      : 'Excluir compra?';
+    const message = tx.isRecurring
+      ? `Tem certeza que deseja excluir a assinatura "${tx.description}" (${formatBRL(tx.totalAmount)}/mês)?`
+      : tx.installments > 1
+      ? `Tem certeza que deseja excluir "${tx.description}" (${tx.installments}x de ${formatBRL(
+          tx.totalAmount / tx.installments
+        )})? Todas as parcelas serão removidas.`
+      : `Tem certeza que deseja excluir "${tx.description}" (${formatBRL(tx.totalAmount)})?`;
+
+    setConfirmState({
+      title,
+      message,
+      onConfirm: () => {
+        store.deleteTransaction(txId);
+        setConfirmState(null);
+      },
+    });
+  };
+
+  const requestDeleteCard = (cardId: string) => {
+    const card = state.cards.find((c) => c.id === cardId);
+    if (!card) return;
+    setConfirmState({
+      title: 'Excluir cartão?',
+      message: `Tem certeza que deseja remover o cartão "${card.name}"?`,
+      onConfirm: () => {
+        if (selectedCardId === cardId) setSelectedCardId(null);
+        store.deleteCard(cardId);
+        setConfirmState(null);
+      },
+    });
+  };
+
+  const requestDeleteFixedBill = (billId: string) => {
+    const bill = state.fixedBills.find((b) => b.id === billId);
+    if (!bill) return;
+    setConfirmState({
+      title: bill.kind === 'reserve' ? 'Excluir reserva?' : 'Excluir conta fixa?',
+      message: `Tem certeza que deseja remover "${bill.name}"?`,
+      onConfirm: () => {
+        store.deleteFixedBill(billId);
+        setIsBillModalOpen(false);
+        setEditingBill(null);
+        setConfirmState(null);
+      },
+    });
+  };
+
+  const requestDeletePiggyBank = (goalId: string) => {
+    const goal = (state.piggyBanks || []).find((g) => g.id === goalId);
+    if (!goal) return;
+    setConfirmState({
+      title: 'Excluir caixinha?',
+      message: `Tem certeza que deseja excluir "${goal.name}" e todo o histórico dela?`,
+      onConfirm: () => {
+        store.deletePiggyBank(goalId);
+        setConfirmState(null);
+      },
+    });
+  };
+
+  const requestDeletePiggyBankEntry = (goalId: string, entryId: string) => {
+    const goal = (state.piggyBanks || []).find((g) => g.id === goalId);
+    const entry = goal?.entries.find((e) => e.id === entryId);
+    setConfirmState({
+      title: 'Excluir movimentação?',
+      message: entry
+        ? `Tem certeza que deseja remover ${
+            entry.type === 'deposit' ? 'o depósito' : 'a retirada'
+          } de ${formatBRL(entry.amount)} do histórico?`
+        : 'Tem certeza que deseja remover esta movimentação do histórico?',
+      onConfirm: () => {
+        store.deletePiggyBankEntry(goalId, entryId);
+        setConfirmState(null);
+      },
+    });
+  };
+
   const handleResetAsNewUser = () => {
     clearAllLocalData();
     const resolved = resetCyclePrefs();
@@ -175,7 +268,7 @@ export function App() {
               store.quickSetBillCard(billId, cardId, monthKey, offset)
             }
             onEditTransaction={openEditTransactionModal}
-            onDeleteTransaction={store.deleteTransaction}
+            onDeleteTransaction={requestDeleteTransaction}
             onOpenAddSubscription={() => openAddModal({ recurring: true })}
           />
         )}
@@ -204,7 +297,7 @@ export function App() {
               });
             }}
             onEditTransaction={openEditTransactionModal}
-            onDeleteTransaction={store.deleteTransaction}
+            onDeleteTransaction={requestDeleteTransaction}
             onEditFixedBill={(bill) => openEditBillModal(bill)}
             onUpdateCardBaseStatement={(cardId, amount) =>
               store.updateCardBaseStatement(cardId, amount, monthKey)
@@ -212,7 +305,7 @@ export function App() {
             onToggleCardPaid={(cardId) => store.toggleCardPaid(cardId, monthKey)}
             onAddCard={store.addCard}
             onUpdateCard={store.updateCard}
-            onDeleteCard={store.deleteCard}
+            onDeleteCard={requestDeleteCard}
           />
         )}
 
@@ -227,7 +320,7 @@ export function App() {
             onToggleSettled={() => store.toggleSettled(monthKey)}
             onAddCoupleExpense={(paidBy) => openAddModal({ split: 'shared', paidBy })}
             onEditTransaction={openEditTransactionModal}
-            onDeleteTransaction={store.deleteTransaction}
+            onDeleteTransaction={requestDeleteTransaction}
             onEditFixedBill={(bill) => openEditBillModal(bill)}
             onOpenProfileSettings={() => setIsCycleModalOpen(true)}
           />
@@ -237,9 +330,9 @@ export function App() {
           <PiggyBankTab
             goals={state.piggyBanks || []}
             onSaveGoal={store.savePiggyBank}
-            onDeleteGoal={store.deletePiggyBank}
+            onDeleteGoal={requestDeletePiggyBank}
             onAddEntry={store.addPiggyBankEntry}
-            onDeleteEntry={store.deletePiggyBankEntry}
+            onDeleteEntry={requestDeletePiggyBankEntry}
           />
         )}
 
@@ -335,7 +428,18 @@ export function App() {
           monthKey={monthKey}
           profile={state.profile}
           onSave={(payload) => store.saveFixedBill(payload, monthKey)}
-          onDelete={store.deleteFixedBill}
+          onDelete={requestDeleteFixedBill}
+        />
+      )}
+
+      {confirmState && (
+        <ConfirmDialog
+          isOpen={Boolean(confirmState)}
+          title={confirmState.title}
+          message={confirmState.message}
+          confirmLabel={confirmState.confirmLabel}
+          onConfirm={confirmState.onConfirm}
+          onCancel={() => setConfirmState(null)}
         />
       )}
     </div>
