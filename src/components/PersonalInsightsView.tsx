@@ -38,6 +38,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   Viagens: '#0ea5e9',
   Lazer: '#a855f7',
   Saúde: '#ef4444',
+  Assinaturas: '#8b5cf6',
   Compras: '#3b82f6',
   Outros: '#64748b',
   'Outros no cartão (fatura base)': '#94a3b8',
@@ -100,7 +101,10 @@ export const PersonalInsightsView: React.FC<PersonalInsightsViewProps> = ({
     for (const inst of monthInstances) {
       const ownerAmt = hasPartner ? inst.ownerPart : inst.installmentAmount;
       if (ownerAmt <= 0.005) continue;
-      add(inst.transaction.category, ownerAmt);
+      const categoryLabel = inst.transaction.isRecurring
+        ? 'Assinaturas'
+        : inst.transaction.category;
+      add(categoryLabel, ownerAmt);
       if (
         inst.transaction.paymentMethod === 'card' &&
         inst.transaction.paidBy === 'owner'
@@ -167,19 +171,12 @@ export const PersonalInsightsView: React.FC<PersonalInsightsViewProps> = ({
     <div className="space-y-4">
       {/* 1. Card Raio-X: Onde foi seu dinheiro no mês */}
       <section className="rounded-3xl bg-white border border-slate-200/80 p-4 shadow-xs space-y-3.5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <PieChart className="w-4 h-4 text-emerald-600" />
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                Como você gastou em {formatMonthLabel(summary.monthKey)}
-              </h3>
-              <p className="text-[11px] text-slate-500">
-                {hasPartner
-                  ? `Considerando apenas a sua parte líquida (sem a parte de ${partnerName})`
-                  : 'Distribuição real do seu orçamento no mês'}
-              </p>
-            </div>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <PieChart className="w-4 h-4 text-emerald-600 shrink-0" />
+            <h3 className="text-sm font-bold text-slate-900">
+              Como você gastou em {formatMonthLabel(summary.monthKey)}
+            </h3>
           </div>
           <div className="text-right shrink-0">
             <p className="text-[10px] text-slate-500">Seu gasto real</p>
@@ -252,17 +249,26 @@ export const PersonalInsightsView: React.FC<PersonalInsightsViewProps> = ({
       />
 
       {/* 3. Assinaturas Mensais nos Cartões */}
+      {(() => {
+        const subscriptionsOwnerTotal = activeSubscriptions.reduce((s, x) => s + x.ownerAmt, 0);
+        return (
       <section className="rounded-3xl bg-white border border-slate-200/80 p-4 shadow-xs space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Repeat className="w-4 h-4 text-indigo-600" />
+            <Repeat className="w-4 h-4 text-indigo-600 shrink-0" />
             <div>
               <h3 className="text-sm font-bold text-slate-900">Assinaturas Mensais</h3>
               <p className="text-[11px] text-slate-500">
-                Debitadas todo mês no cartão · total seu:{' '}
-                <strong className="tabular-nums text-slate-800">
-                  {formatBRL(activeSubscriptions.reduce((s, x) => s + x.ownerAmt, 0))}/mês
-                </strong>
+                Debitadas todo mês no cartão
+                {subscriptionsOwnerTotal > 0 && (
+                  <>
+                    {' '}
+                    · total seu:{' '}
+                    <strong className="tabular-nums text-slate-800">
+                      {formatBRL(subscriptionsOwnerTotal)}/mês
+                    </strong>
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -296,15 +302,11 @@ export const PersonalInsightsView: React.FC<PersonalInsightsViewProps> = ({
                       <CardIcon className="w-3 h-3" />
                       {cardLabel}
                     </span>
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        isShared
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-indigo-50 text-indigo-700'
-                      }`}
-                    >
-                      {isShared ? `Casa (${100 - inst.transaction.partnerSharePct}%)` : 'Pessoal'}
-                    </span>
+                    {isShared && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                        Casa ({100 - inst.transaction.partnerSharePct}%)
+                      </span>
+                    )}
                   </div>
                   <p className="text-[11px] text-slate-500 tabular-nums">
                     Desde {formatMonthShort(inst.transaction.startMonth)}
@@ -332,6 +334,8 @@ export const PersonalInsightsView: React.FC<PersonalInsightsViewProps> = ({
           </div>
         )}
       </section>
+        );
+      })()}
 
       {/* 4. Compras à vista lançadas no mês */}
       <section className="rounded-3xl bg-white border border-slate-200/80 p-4 shadow-xs space-y-2.5">

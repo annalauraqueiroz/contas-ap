@@ -129,7 +129,11 @@ export const EditFixedBillModal: React.FC<EditFixedBillModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={isEditing ? `Editar: ${bill?.name}` : 'Nova Conta ou Reserva'}
-      subtitle="Escolha se é Conta fixa ou Reserva, e se pertence a Pessoal ou Casa"
+      subtitle={
+        hasPartner
+          ? 'Escolha se é Conta fixa ou Reserva, e se pertence a Pessoal ou Casa'
+          : 'Escolha se é uma Conta fixa ou Reserva mensal'
+      }
     >
       {/* Form Body */}
       <form onSubmit={handleSubmit} className="overflow-y-auto px-5 py-4 space-y-4">

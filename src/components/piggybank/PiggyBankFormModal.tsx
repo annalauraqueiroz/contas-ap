@@ -1,8 +1,14 @@
 import React, { useState } from 'react';
-import { PiggyBank, Target } from 'lucide-react';
-import { PiggyBankGoal, PiggyBankMode } from '../../types/finance';
+import { Percent, PiggyBank, Target, TrendingUp } from 'lucide-react';
+import {
+  PiggyBankGoal,
+  PiggyBankMode,
+  PiggyBankYieldConfig,
+  PiggyBankYieldTaxMode,
+} from '../../types/finance';
 import { CARD_THEMES } from '../../data/templates';
 import { amountToCents, centsToAmount } from '../../utils/calculations';
+import { getLocalTodayIso } from '../../services/cdiService';
 import { SavePiggyBankPayload } from '../../hooks/useFinanceStore';
 import { CurrencyInput } from '../ui/CurrencyInput';
 import { ModalShell } from '../ui/ModalShell';
@@ -10,19 +16,23 @@ import { ModalShell } from '../ui/ModalShell';
 interface PiggyBankFormModalProps {
   isOpen: boolean;
   editingGoal: PiggyBankGoal | null;
+  currentAnnualCdi?: number | null;
   onClose: () => void;
   onSave: (payload: SavePiggyBankPayload) => void;
 }
 
 const GOAL_EMOJIS = ['🐷', '✈️', '🏠', '🚗', '🏖️', '💍', '🎓', '💻', '🛍️', '🎁', '❤️', '✨'];
+const CDI_PRESETS = [100, 102, 105, 110, 115];
 
 export const PiggyBankFormModal: React.FC<PiggyBankFormModalProps> = ({
   isOpen,
   editingGoal,
+  currentAnnualCdi,
   onClose,
   onSave,
 }) => {
   const isEditing = Boolean(editingGoal);
+  const hasExistingEntries = Boolean(editingGoal && editingGoal.entries.length > 0);
 
   const [name, setName] = useState(editingGoal?.name ?? '');
   const [emoji, setEmoji] = useState(editingGoal?.emoji ?? '🐷');
@@ -35,11 +45,50 @@ export const PiggyBankFormModal: React.FC<PiggyBankFormModalProps> = ({
   );
   const [initialDepositCents, setInitialDepositCents] = useState<number>(0);
 
+  // Configuração de rendimento automático (CDI)
+  const [yieldEnabled, setYieldEnabled] = useState<boolean>(
+    Boolean(editingGoal?.yieldConfig?.enabled)
+  );
+  const [cdiPercentInput, setCdiPercentInput] = useState<string>(() =>
+    String(editingGoal?.yieldConfig?.cdiPercent ?? 100)
+  );
+  const [taxMode, setTaxMode] = useState<PiggyBankYieldTaxMode>(
+    editingGoal?.yieldConfig?.taxMode ?? 'net'
+  );
+  const [startMode, setStartMode] = useState<'retroactive' | 'from_date'>(() =>
+    editingGoal?.yieldConfig?.startDate ? 'from_date' : 'retroactive'
+  );
+  const [startDate, setStartDate] = useState<string>(
+    () => editingGoal?.yieldConfig?.startDate || getLocalTodayIso()
+  );
+
+  const parsedCdiPercent = Number(cdiPercentInput.replace(',', '.'));
+  const isCdiValid =
+    !yieldEnabled || (Number.isFinite(parsedCdiPercent) && parsedCdiPercent > 0 && parsedCdiPercent <= 500);
+
+  const effectiveAnnualPreview =
+    currentAnnualCdi && currentAnnualCdi > 0 && Number.isFinite(parsedCdiPercent) && parsedCdiPercent > 0
+      ? (currentAnnualCdi * parsedCdiPercent) / 100
+      : null;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return;
     if (mode === 'target' && targetCents <= 0) return;
+    if (!isCdiValid) return;
+
+    const yieldConfig: PiggyBankYieldConfig | undefined = yieldEnabled
+      ? {
+          enabled: true,
+          cdiPercent: Number(parsedCdiPercent.toFixed(2)),
+          taxMode,
+          startDate:
+            hasExistingEntries && startMode === 'from_date' && startDate
+              ? startDate
+              : undefined,
+        }
+      : undefined;
 
     onSave({
       id: editingGoal?.id,
@@ -48,14 +97,17 @@ export const PiggyBankFormModal: React.FC<PiggyBankFormModalProps> = ({
       gradient,
       mode,
       targetAmount: mode === 'target' ? centsToAmount(targetCents) : undefined,
-      initialDeposit: !isEditing && initialDepositCents > 0
-        ? centsToAmount(initialDepositCents)
-        : undefined,
+      initialDeposit:
+        !isEditing && initialDepositCents > 0
+          ? centsToAmount(initialDepositCents)
+          : undefined,
+      yieldConfig,
     });
     onClose();
   };
 
-  const canSubmit = name.trim().length > 0 && (mode === 'free' || targetCents > 0);
+  const canSubmit =
+    name.trim().length > 0 && (mode === 'free' || targetCents > 0) && isCdiValid;
 
   return (
     <ModalShell
@@ -147,7 +199,8 @@ export const PiggyBankFormModal: React.FC<PiggyBankFormModalProps> = ({
         {!isEditing && (
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              Já tem algum valor guardado nela? <span className="font-normal text-slate-400">(opcional)</span>
+              Já tem algum valor guardado nela?{' '}
+              <span className="font-normal text-slate-400">(opcional)</span>
             </label>
             <CurrencyInput
               cents={initialDepositCents}
@@ -157,7 +210,181 @@ export const PiggyBankFormModal: React.FC<PiggyBankFormModalProps> = ({
           </div>
         )}
 
-        {/* 5. Ícone / Emoji */}
+        {/* 5. Rendimento automático (CDI) */}
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <TrendingUp className="w-4 h-4 text-emerald-600 shrink-0" />
+                Rendimento automático (CDI)
+              </p>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Atualiza o saldo automaticamente com o CDI oficial do Banco Central
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={yieldEnabled}
+              onClick={() => setYieldEnabled((prev) => !prev)}
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                yieldEnabled ? 'bg-emerald-600' : 'bg-slate-300'
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                  yieldEnabled ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+
+          {yieldEnabled && (
+            <div className="space-y-3 pt-1 border-t border-slate-200/80">
+              {/* Percentual do CDI */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[11px] font-bold text-slate-700">
+                    Quanto rende? (% do CDI)
+                  </label>
+                  {effectiveAnnualPreview !== null && (
+                    <span className="text-[11px] font-bold text-emerald-700 tabular-nums">
+                      ≈ {effectiveAnnualPreview.toFixed(2).replace('.', ',')}% a.a.
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {CDI_PRESETS.map((preset) => {
+                    const isActive = parsedCdiPercent === preset;
+                    return (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setCdiPercentInput(String(preset))}
+                        className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition tabular-nums ${
+                          isActive
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400'
+                        }`}
+                      >
+                        {preset}%
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="relative">
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={1}
+                    max={500}
+                    step="0.5"
+                    value={cdiPercentInput}
+                    onChange={(e) => setCdiPercentInput(e.target.value)}
+                    placeholder="100"
+                    className="w-full rounded-xl border border-slate-200 bg-white pl-3.5 pr-16 py-2 text-sm font-bold text-slate-900 tabular-nums focus:border-emerald-500 focus:outline-none"
+                  />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-500 flex items-center gap-0.5">
+                    <Percent className="w-3 h-3" />
+                    CDI
+                  </span>
+                </div>
+                {!isCdiValid && (
+                  <p className="text-[11px] font-semibold text-rose-600 mt-1">
+                    Informe um percentual entre 1% e 500%.
+                  </p>
+                )}
+              </div>
+
+              {/* Modo de imposto */}
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1.5">
+                  Tipo de cálculo
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTaxMode('net')}
+                    className={`p-2.5 rounded-xl border text-left transition ${
+                      taxMode === 'net'
+                        ? 'bg-emerald-50 border-emerald-500 ring-1 ring-emerald-500'
+                        : 'bg-white border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    <p className="text-[11px] font-extrabold text-slate-900">
+                      Líquido (CDB / Caixinha)
+                    </p>
+                    <p className="text-[10px] text-slate-500 mt-0.5">
+                      Desconta IR e IOF estimados
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setTaxMode('gross')}
+                    className={`p-2.5 rounded-xl border text-left transition ${
+                      taxMode === 'gross'
+                        ? 'bg-emerald-50 border-emerald-500 ring-1 ring-emerald-500'
+                        : 'bg-white border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    <p className="text-[11px] font-extrabold text-slate-900">
+                      Bruto / Isento (LCI)
+                    </p>
+                    <p className="text-[10px] text-slate-500 mt-0.5">
+                      Sem desconto de imposto
+                    </p>
+                  </button>
+                </div>
+              </div>
+
+              {/* Opção de data inicial apenas quando já existem movimentações */}
+              {hasExistingEntries && (
+                <div className="space-y-2">
+                  <label className="block text-[11px] font-bold text-slate-700">
+                    A partir de quando calcular?
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setStartMode('retroactive')}
+                      className={`px-2.5 py-2 rounded-xl border text-[11px] font-bold transition ${
+                        startMode === 'retroactive'
+                          ? 'bg-emerald-50 border-emerald-500 text-emerald-900'
+                          : 'bg-white border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      Desde os depósitos
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStartMode('from_date')}
+                      className={`px-2.5 py-2 rounded-xl border text-[11px] font-bold transition ${
+                        startMode === 'from_date'
+                          ? 'bg-emerald-50 border-emerald-500 text-emerald-900'
+                          : 'bg-white border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      A partir de uma data
+                    </button>
+                  </div>
+                  {startMode === 'from_date' && (
+                    <input
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none"
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* 6. Ícone / Emoji */}
         <div>
           <label className="block text-xs font-bold text-slate-700 mb-1.5">Ícone</label>
           <div className="flex flex-wrap gap-1.5">
@@ -178,7 +405,7 @@ export const PiggyBankFormModal: React.FC<PiggyBankFormModalProps> = ({
           </div>
         </div>
 
-        {/* 6. Cor */}
+        {/* 7. Cor */}
         <div>
           <label className="block text-xs font-bold text-slate-700 mb-1.5">Cor do card</label>
           <div className="flex flex-wrap gap-2">

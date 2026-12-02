@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import {
+  ArrowDownCircle,
+  ArrowUpCircle,
   Calendar,
   ChevronDown,
   ChevronUp,
@@ -15,6 +17,7 @@ import {
 import {
   CreditCard,
   ExpenseCategory,
+  IncomeEntry,
   PersonRole,
   ProfileSettings,
   SplitType,
@@ -29,6 +32,7 @@ import {
 import { CurrencyInput } from './ui/CurrencyInput';
 import { ModalShell } from './ui/ModalShell';
 import { NumberInput } from './ui/NumberInput';
+import { SegmentedControl } from './ui/SegmentedControl';
 
 interface AddPurchaseModalProps {
   isOpen: boolean;
@@ -37,17 +41,25 @@ interface AddPurchaseModalProps {
   defaultCardId?: string;
   profile: ProfileSettings;
   defaultMonthKey: string;
+  currentMonthKey?: string;
   initialCardId?: string;
   defaultSplit?: SplitType;
   defaultPaidBy?: PersonRole;
   defaultIncludedInBase?: boolean;
   defaultRecurring?: boolean;
+  defaultEntryKind?: 'expense' | 'income';
   editingTransaction?: Transaction | null;
+  editingIncome?: IncomeEntry | null;
   onSave: (tx: Omit<Transaction, 'id'>, editingId?: string) => void;
+  onSaveIncome?: (
+    income: Omit<IncomeEntry, 'id' | 'receivedMonths'>,
+    editingId?: string
+  ) => void;
 }
 
 const CATEGORIES: ExpenseCategory[] = [
   'Compras',
+  'Assinaturas',
   'Mercado',
   'Restaurante',
   'Casa',
@@ -65,18 +77,61 @@ export const AddPurchaseModal: React.FC<AddPurchaseModalProps> = ({
   defaultCardId,
   profile,
   defaultMonthKey,
+  currentMonthKey,
   initialCardId,
   defaultSplit = 'personal',
   defaultPaidBy = 'owner',
   defaultIncludedInBase = false,
   defaultRecurring = false,
+  defaultEntryKind = 'expense',
   editingTransaction,
+  editingIncome,
   onSave,
+  onSaveIncome,
 }) => {
-  const isEditing = Boolean(editingTransaction);
+  const isEditingExpense = Boolean(editingTransaction);
+  const isEditingIncome = Boolean(editingIncome);
+  const isEditing = isEditingExpense || isEditingIncome;
+  const canSwitchKind = !isEditing && Boolean(onSaveIncome);
+
+  const [entryKind, setEntryKind] = useState<'expense' | 'income'>(() =>
+    editingIncome ? 'income' : editingTransaction ? 'expense' : defaultEntryKind
+  );
+
   const ownerName = profile.ownerName || 'Você';
   const partnerName = profile.partnerName || 'Parceiro(a)';
   const hasPartner = profile.hasPartner;
+
+  // --- Estado do formulário de Receita / Renda agendada ---
+  const [incAmountCents, setIncAmountCents] = useState<number>(() => {
+    if (!editingIncome) return 0;
+    const initialVal =
+      !editingIncome.isRecurring && editingIncome.installments > 1
+        ? editingIncome.totalAmount / editingIncome.installments
+        : editingIncome.totalAmount;
+    return Math.round(initialVal * 100);
+  });
+  const [incDescription, setIncDescription] = useState(editingIncome?.description ?? '');
+  const [incIsRecurring, setIncIsRecurring] = useState<boolean>(
+    editingIncome?.isRecurring ?? false
+  );
+  const [incInstallments, setIncInstallments] = useState<number>(
+    editingIncome?.installments ?? 1
+  );
+  const [incAmountMode, setIncAmountMode] = useState<'total' | 'installment'>(
+    editingIncome && !editingIncome.isRecurring && editingIncome.installments > 1
+      ? 'installment'
+      : 'total'
+  );
+  const [incStartMonth, setIncStartMonth] = useState<string>(
+    editingIncome?.startMonth ?? currentMonthKey ?? defaultMonthKey
+  );
+  const [incRecurringEndMonth, setIncRecurringEndMonth] = useState<string>(
+    editingIncome?.endMonth ?? ''
+  );
+  const [incReceiveDayStr, setIncReceiveDayStr] = useState<string>(
+    editingIncome?.receiveDay ? String(editingIncome.receiveDay) : ''
+  );
 
   const resolvedInitialCardId =
     editingTransaction?.cardId ||
@@ -151,7 +206,7 @@ export const AddPurchaseModal: React.FC<AddPurchaseModalProps> = ({
     editingTransaction?.startMonth ?? defaultMonthKey
   );
   const [category, setCategory] = useState<ExpenseCategory>(
-    editingTransaction?.category ?? 'Compras'
+    editingTransaction?.category ?? (defaultRecurring ? 'Assinaturas' : 'Compras')
   );
   const [includedInBase, setIncludedInBase] = useState<boolean>(
     editingTransaction?.includedInImportedStatement ?? defaultIncludedInBase
@@ -218,8 +273,54 @@ export const AddPurchaseModal: React.FC<AddPurchaseModalProps> = ({
     }
   };
 
+  // --- Cálculos da Receita agendada ---
+  const incParsedValue = incAmountCents / 100;
+  const incTotalAmount = incIsRecurring
+    ? incParsedValue
+    : incAmountMode === 'total'
+    ? incParsedValue
+    : incParsedValue * incInstallments;
+  const incInstallmentAmount = incIsRecurring
+    ? incParsedValue
+    : incInstallments > 0
+    ? incTotalAmount / incInstallments
+    : incTotalAmount;
+  const incEndMonth = addMonths(incStartMonth, Math.max(0, incInstallments - 1));
+  const parsedReceiveDay = (() => {
+    const n = Number(incReceiveDayStr);
+    if (!incReceiveDayStr.trim() || !Number.isFinite(n)) return undefined;
+    return Math.min(31, Math.max(1, Math.round(n)));
+  })();
+
+  const handleIncEndMonthChange = (nextEndMonth: string) => {
+    if (!nextEndMonth) return;
+    const delta = diffMonths(incStartMonth, nextEndMonth);
+    if (delta >= 0) {
+      setIncInstallments(Math.min(36, delta + 1));
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (entryKind === 'income') {
+      if (!onSaveIncome || incTotalAmount <= 0) return;
+      onSaveIncome(
+        {
+          description: incDescription.trim() || 'Receita',
+          totalAmount: Number(incTotalAmount.toFixed(2)),
+          installments: incIsRecurring ? 1 : incInstallments,
+          startMonth: incStartMonth,
+          isRecurring: incIsRecurring,
+          endMonth: incIsRecurring && incRecurringEndMonth ? incRecurringEndMonth : undefined,
+          receiveDay: parsedReceiveDay,
+        },
+        editingIncome?.id
+      );
+      onClose();
+      return;
+    }
+
     if (totalAmount <= 0) return;
 
     onSave(
@@ -253,29 +354,275 @@ export const AddPurchaseModal: React.FC<AddPurchaseModalProps> = ({
     onClose();
   };
 
+  const modalTitle =
+    entryKind === 'income'
+      ? isEditingIncome
+        ? 'Editar receita'
+        : 'Nova receita'
+      : isEditingExpense
+      ? isRecurring
+        ? 'Editar assinatura'
+        : 'Editar gasto'
+      : isRecurring
+      ? 'Nova assinatura'
+      : 'Novo gasto';
+
+  const modalSubtitle =
+    entryKind === 'income'
+      ? `${
+          incIsRecurring
+            ? `Receita mensal · desde ${formatMonthShort(incStartMonth)}`
+            : `${formatMonthShort(incStartMonth)}${
+                incInstallments > 1 ? ` · ${incInstallments}x` : ' · Parcela única'
+              }`
+        }${parsedReceiveDay ? ` · Dia ${String(parsedReceiveDay).padStart(2, '0')}` : ''}`
+      : `${
+          isRecurring
+            ? `Assinatura mensal · desde ${formatMonthShort(startMonth)}`
+            : `${formatMonthShort(startMonth)}${
+                installments > 1 ? ` · ${installments}x` : ' · À vista'
+              }`
+        }${includedInBase ? ' · Já na fatura base' : ''}`;
+
   return (
-    <ModalShell
-      isOpen={isOpen}
-      onClose={onClose}
-      title={
-        isEditing
-          ? isRecurring
-            ? 'Editar assinatura'
-            : 'Editar gasto'
-          : isRecurring
-          ? 'Nova assinatura'
-          : 'Novo gasto'
-      }
-      subtitle={`${
-        isRecurring
-          ? `Assinatura mensal · desde ${formatMonthShort(startMonth)}`
-          : `${formatMonthShort(startMonth)}${
-              installments > 1 ? ` · ${installments}x` : ' · À vista'
-            }`
-      }${includedInBase ? ' · Já na fatura base' : ''}`}
-    >
+    <ModalShell isOpen={isOpen} onClose={onClose} title={modalTitle} subtitle={modalSubtitle}>
       {/* Form Body */}
       <form onSubmit={handleSubmit} className="overflow-y-auto px-5 py-4 space-y-4">
+        {canSwitchKind && (
+          <SegmentedControl
+            value={entryKind}
+            onChange={setEntryKind}
+            options={[
+              {
+                id: 'expense',
+                label: 'Gasto',
+                icon: <ArrowDownCircle className="w-3.5 h-3.5" />,
+              },
+              {
+                id: 'income',
+                label: 'Receita',
+                icon: <ArrowUpCircle className="w-3.5 h-3.5" />,
+              },
+            ]}
+          />
+        )}
+
+        {entryKind === 'income' ? (
+          <>
+            {/* 1. Valor da receita */}
+            <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/90 px-4 py-3">
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                  {incIsRecurring
+                    ? 'Valor mensal da receita'
+                    : incInstallments > 1
+                    ? incAmountMode === 'installment'
+                      ? 'Valor de cada parcela'
+                      : 'Valor total a receber'
+                    : 'Quanto vai receber?'}
+                </label>
+                {!incIsRecurring && incInstallments > 1 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setIncAmountMode(incAmountMode === 'total' ? 'installment' : 'total')
+                    }
+                    className="text-[11px] font-semibold text-emerald-700 underline"
+                  >
+                    {incAmountMode === 'total' ? 'Digitar parcela' : 'Digitar total'}
+                  </button>
+                )}
+              </div>
+              <CurrencyInput
+                size="hero"
+                cents={incAmountCents}
+                onChangeCents={setIncAmountCents}
+                autoFocus={!isEditing}
+                ariaLabel="Valor da receita em reais"
+                inputClassName={`text-3xl ${
+                  incAmountCents > 0 ? 'text-emerald-950' : 'text-slate-400'
+                }`}
+              />
+            </div>
+
+            {/* 2. Descrição */}
+            <div>
+              <input
+                type="text"
+                placeholder="Ex: Empréstimo amigo, Reembolso, Freelance..."
+                value={incDescription}
+                onChange={(e) => setIncDescription(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+
+            {/* 3. Toggle Receita Mensal Recorrente */}
+            <button
+              type="button"
+              onClick={() => {
+                const next = !incIsRecurring;
+                setIncIsRecurring(next);
+                if (next) {
+                  setIncInstallments(1);
+                  setIncAmountMode('total');
+                }
+              }}
+              className={`w-full px-3.5 py-3 rounded-2xl border flex items-center justify-between gap-2 text-left transition ${
+                incIsRecurring
+                  ? 'bg-emerald-50 border-emerald-400'
+                  : 'bg-white border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <div
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center transition shrink-0 ${
+                    incIsRecurring
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-100 text-slate-500'
+                  }`}
+                >
+                  <Repeat className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-900">
+                    Receita mensal (recorrente)
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Entra todo mês automaticamente (ex: aluguel, mesada, pensão)
+                  </p>
+                </div>
+              </div>
+              <span
+                className={`w-10 h-6 rounded-full p-0.5 transition flex items-center shrink-0 ${
+                  incIsRecurring ? 'bg-emerald-600 justify-end' : 'bg-slate-200 justify-start'
+                }`}
+              >
+                <span className="w-5 h-5 rounded-full bg-white shadow-xs block" />
+              </span>
+            </button>
+
+            {/* 4. Parcelas + Dia previsto */}
+            <div className={`grid ${incIsRecurring ? 'grid-cols-1' : 'grid-cols-2'} gap-2.5`}>
+              {!incIsRecurring && (
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    Em quantas vezes?
+                  </label>
+                  <select
+                    value={incInstallments}
+                    onChange={(e) => setIncInstallments(Number(e.target.value))}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900"
+                  >
+                    <option value={1}>Parcela única (1x)</option>
+                    {Array.from({ length: 35 }, (_, idx) => idx + 2).map((n) => (
+                      <option key={n} value={n}>
+                        {n}x
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  Dia previsto (opc.)
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={2}
+                  placeholder="Ex: 10 (1 a 31)"
+                  value={incReceiveDayStr}
+                  onChange={(e) => setIncReceiveDayStr(e.target.value.replace(/\D/g, '').slice(0, 2))}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none tabular-nums"
+                />
+              </div>
+            </div>
+
+            {/* 5. Datas (Começa / 1ª parcela + Termina em) */}
+            {incIsRecurring ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="min-w-0">
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+                    <Calendar className="w-3 h-3 shrink-0" />
+                    Começa em
+                  </label>
+                  <input
+                    type="month"
+                    value={incStartMonth}
+                    onChange={(e) => setIncStartMonth(e.target.value)}
+                    className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+                    <Calendar className="w-3 h-3 text-slate-400 shrink-0" />
+                    Termina em (opc.)
+                  </label>
+                  <input
+                    type="month"
+                    min={incStartMonth}
+                    value={incRecurringEndMonth}
+                    onChange={(e) => setIncRecurringEndMonth(e.target.value)}
+                    className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="min-w-0">
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+                    <Calendar className="w-3 h-3 shrink-0" />
+                    {incInstallments > 1 ? '1ª parcela' : 'Mês do recebimento'}
+                  </label>
+                  <input
+                    type="month"
+                    value={incStartMonth}
+                    onChange={(e) => setIncStartMonth(e.target.value)}
+                    className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+                    <Calendar className="w-3 h-3 text-emerald-600 shrink-0" />
+                    Termina em
+                  </label>
+                  <input
+                    type="month"
+                    min={incStartMonth}
+                    value={incEndMonth}
+                    onChange={(e) => handleIncEndMonthChange(e.target.value)}
+                    className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900"
+                  />
+                </div>
+              </div>
+            )}
+
+            {!incIsRecurring && incTotalAmount > 0 && incInstallments > 1 && (
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200/80 px-3 py-2 text-[11px] text-emerald-900 flex items-center justify-between gap-2">
+                <span>
+                  <strong>{incInstallments}x</strong> de{' '}
+                  <strong className="tabular-nums">+{formatBRL(incInstallmentAmount)}</strong>
+                </span>
+                <span className="font-semibold text-emerald-700">
+                  {formatMonthShort(incStartMonth)} → {formatMonthShort(incEndMonth)}
+                </span>
+              </div>
+            )}
+
+            <div className="pt-1 pb-safe">
+              <button
+                type="submit"
+                disabled={incTotalAmount <= 0}
+                className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 disabled:pointer-events-none active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition"
+              >
+                {isEditingIncome ? 'Salvar alterações' : 'Salvar receita'}
+                {incTotalAmount > 0 ? ` · +${formatBRL(incTotalAmount)}` : ''}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
           {/* 1. Valor em destaque (foco imediato!) */}
           <div className="rounded-2xl bg-slate-50 border border-slate-200/90 px-4 py-3">
             <div className="flex items-center justify-between mb-1">
@@ -633,6 +980,9 @@ export const AddPurchaseModal: React.FC<AddPurchaseModalProps> = ({
                     if (next) {
                       setInstallments(1);
                       setAmountMode('total');
+                      if (category === 'Compras') setCategory('Assinaturas');
+                    } else if (category === 'Assinaturas') {
+                      setCategory('Compras');
                     }
                   }}
                   className={`w-full px-3 py-2.5 rounded-xl border flex items-center justify-between gap-2 text-left transition ${
@@ -819,10 +1169,12 @@ export const AddPurchaseModal: React.FC<AddPurchaseModalProps> = ({
               disabled={totalAmount <= 0}
               className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 disabled:pointer-events-none active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition"
             >
-              {isEditing ? 'Salvar alterações' : 'Salvar gasto'}
+              {isEditingExpense ? 'Salvar alterações' : 'Salvar gasto'}
               {totalAmount > 0 ? ` · ${formatBRL(totalAmount)}` : ''}
             </button>
           </div>
+          </>
+        )}
       </form>
     </ModalShell>
   );

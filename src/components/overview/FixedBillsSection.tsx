@@ -127,16 +127,12 @@ export const FixedBillsSection: React.FC<FixedBillsSectionProps> = ({
                                 : ''}
                             </span>
                           )}
-                          {profile.hasPartner && bill.splitType === 'shared' ? (
+                          {profile.hasPartner && bill.splitType === 'shared' && (
                             <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700">
                               Casa ·{' '}
                               {bill.paidBy === 'partner'
                                 ? `${partnerName} (${bill.ownerSharePct}%)`
                                 : `Você (${100 - bill.ownerSharePct}% ${partnerName})`}
-                            </span>
-                          ) : (
-                            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600">
-                              Pessoal
                             </span>
                           )}
                         </div>
@@ -180,9 +176,7 @@ export const FixedBillsSection: React.FC<FixedBillsSectionProps> = ({
                             )
                           ) : bill.dueDay ? (
                             `Vencimento dia ${bill.dueDay}`
-                          ) : (
-                            'Conta pessoal'
-                          )}
+                          ) : null}
                         </div>
                       </button>
                     </div>

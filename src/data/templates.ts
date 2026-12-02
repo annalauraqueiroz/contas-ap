@@ -79,6 +79,7 @@ export function createEmptyState(
     transactions: [],
     settledMonths: {},
     piggyBanks: [],
+    incomes: [],
   };
 }
 
@@ -250,6 +251,11 @@ export function createDemoState(
         gradient: CARD_THEMES[4].gradient,
         mode: 'target',
         targetAmount: 3500,
+        yieldConfig: {
+          enabled: true,
+          cdiPercent: 100,
+          taxMode: 'net',
+        },
         createdAt: new Date().toISOString(),
         entries: [
           {
@@ -286,5 +292,6 @@ export function createDemoState(
         ],
       },
     ],
+    incomes: [],
   };
 }

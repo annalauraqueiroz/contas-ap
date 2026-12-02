@@ -168,7 +168,7 @@ const SLIDES: TourSlide[] = [
         </div>
         <div className="rounded-2xl bg-white/10 border border-white/15 p-3 flex flex-col items-center gap-1.5">
           <Palette className="w-5 h-5 text-amber-200" />
-          <span className="text-[10px] font-bold text-white leading-tight">4 temas visuais</span>
+          <span className="text-[10px] font-bold text-white leading-tight">5 temas visuais</span>
         </div>
         <div className="rounded-2xl bg-white/10 border border-white/15 p-3 flex flex-col items-center gap-1.5">
           <Smartphone className="w-5 h-5 text-emerald-200" />
@@ -183,7 +183,11 @@ const SLIDES: TourSlide[] = [
       },
       {
         icon: <Smartphone className="w-4 h-4 text-indigo-600 shrink-0" />,
-        text: 'Para usar como app: no iPhone (Safari) toque em Compartilhar → "Adicionar à Tela de Início"; no Android (Chrome) toque no menu ⋮ → "Instalar aplicativo".',
+        text: 'Dica no iPhone (Safari): toque em Compartilhar → "Adicionar à Tela de Início" para usar em tela cheia e offline.',
+      },
+      {
+        icon: <Smartphone className="w-4 h-4 text-emerald-600 shrink-0" />,
+        text: 'Dica no Android (Chrome): toque no menu ⋮ (canto superior direito) → "Instalar aplicativo" ou "Adicionar à tela inicial".',
       },
     ],
   },
@@ -238,7 +242,7 @@ export const WelcomeTourModal: React.FC<WelcomeTourModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-xs p-0 sm:p-4 animate-backdrop-fade"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           if (isFirstSetup) onFinish();
@@ -249,7 +253,7 @@ export const WelcomeTourModal: React.FC<WelcomeTourModalProps> = ({
       <div
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92dvh] flex flex-col overflow-hidden"
+        className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92dvh] flex flex-col overflow-hidden animate-sheet-up"
       >
         {/* Hero ilustrativo do slide */}
         <div

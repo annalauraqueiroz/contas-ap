@@ -1,8 +1,10 @@
 export function formatBRL(value: number): string {
-  return new Intl.NumberFormat('pt-BR', {
+  const formatted = new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency: 'BRL',
   }).format(value);
+  // Evita quebra de linha entre o sinal negativo "-" e "R$" em telas estreitas (iOS Safari)
+  return formatted.replace(/-\s?/g, '-\u2060');
 }
 
 /** Formata centavos inteiros para máscara fixa de moeda BR (ex: 5580 -> "55,80", 125000 -> "1.250,00") */

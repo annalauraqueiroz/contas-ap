@@ -36,6 +36,13 @@ export const APP_THEMES: Array<{
     swatches: ['#120810', '#2a1525', '#f472b6'],
   },
   {
+    id: 'pink-light',
+    name: 'Rosa Pastel',
+    subtitle: 'Girly suave & delicado',
+    metaColor: '#f8dce9',
+    swatches: ['#f8dce9', '#fff4f9', '#db2777'],
+  },
+  {
     id: 'lavender',
     name: 'Lavanda',
     subtitle: 'Lilás & violeta',
@@ -47,7 +54,13 @@ export const APP_THEMES: Array<{
 export function loadTheme(): AppTheme {
   try {
     const raw = localStorage.getItem(THEME_KEY);
-    if (raw === 'light' || raw === 'dark' || raw === 'pink' || raw === 'lavender') {
+    if (
+      raw === 'light' ||
+      raw === 'dark' ||
+      raw === 'pink' ||
+      raw === 'pink-light' ||
+      raw === 'lavender'
+    ) {
       return raw;
     }
   } catch {
@@ -193,11 +206,41 @@ export function normalizeFinanceState(raw: unknown): FinanceState | null {
               ? e.date
               : new Date().toISOString().slice(0, 10),
           note: typeof e.note === 'string' && e.note.trim() ? e.note.trim() : undefined,
+          linkedKey:
+            typeof e.linkedKey === 'string' && e.linkedKey.trim()
+              ? e.linkedKey.trim()
+              : undefined,
+          linkedMonthKey:
+            typeof e.linkedMonthKey === 'string' && /^\d{4}-\d{2}$/.test(e.linkedMonthKey)
+              ? e.linkedMonthKey
+              : undefined,
         }))
         .filter((e) => e.amount > 0);
 
       const mode = g.mode === 'target' ? 'target' : 'free';
       const targetNum = Number(g.targetAmount);
+      const rawYield =
+        g.yieldConfig && typeof g.yieldConfig === 'object'
+          ? (g.yieldConfig as Record<string, unknown>)
+          : null;
+      const cdiPctNum = rawYield ? Number(rawYield.cdiPercent) : NaN;
+      const yieldConfig =
+        rawYield && typeof rawYield.enabled === 'boolean'
+          ? {
+              enabled: rawYield.enabled,
+              cdiPercent:
+                Number.isFinite(cdiPctNum) && cdiPctNum > 0
+                  ? Number(cdiPctNum.toFixed(2))
+                  : 100,
+              taxMode: (rawYield.taxMode === 'gross' ? 'gross' : 'net') as 'net' | 'gross',
+              startDate:
+                typeof rawYield.startDate === 'string' &&
+                /^\d{4}-\d{2}-\d{2}$/.test(rawYield.startDate)
+                  ? rawYield.startDate
+                  : undefined,
+            }
+          : undefined;
+
       return {
         id: typeof g.id === 'string' && g.id ? g.id : `pig-${idx}`,
         name: String(g.name || 'Caixinha'),
@@ -211,16 +254,51 @@ export function normalizeFinanceState(raw: unknown): FinanceState | null {
           mode === 'target' && Number.isFinite(targetNum) && targetNum > 0
             ? Number(targetNum.toFixed(2))
             : undefined,
+        yieldConfig,
         createdAt:
           typeof g.createdAt === 'string' ? g.createdAt : new Date().toISOString(),
         entries,
       };
     });
 
+  const rawIncomes = Array.isArray(obj.incomes) ? obj.incomes : [];
+  const incomes: FinanceState['incomes'] = rawIncomes
+    .filter((inc): inc is Record<string, unknown> => Boolean(inc && typeof inc === 'object'))
+    .map((inc, idx) => {
+      const receiveDayNum = Number(inc.receiveDay);
+      return {
+        id: typeof inc.id === 'string' && inc.id ? inc.id : `inc-${idx}`,
+        description: String(inc.description || 'Receita'),
+        totalAmount: Math.max(0, Number(inc.totalAmount) || 0),
+        installments: Math.max(1, Number(inc.installments) || 1),
+        startMonth: String(inc.startMonth || '2026-01'),
+        isRecurring: Boolean(inc.isRecurring),
+        endMonth: typeof inc.endMonth === 'string' && inc.endMonth ? inc.endMonth : undefined,
+        receiveDay:
+          Number.isFinite(receiveDayNum) && receiveDayNum >= 1 && receiveDayNum <= 31
+            ? Math.floor(receiveDayNum)
+            : undefined,
+        receivedMonths: (inc.receivedMonths as Record<string, boolean>) || {},
+      };
+    })
+    .filter((inc) => inc.totalAmount > 0);
+
+  const rawIncomePiggyId =
+    typeof obj.incomePiggyBankId === 'string' && obj.incomePiggyBankId
+      ? obj.incomePiggyBankId
+      : undefined;
+  const hasValidLinkedPiggy = Boolean(
+    rawIncomePiggyId && piggyBanks.some((g) => g.id === rawIncomePiggyId)
+  );
+  const incomeSource: FinanceState['incomeSource'] =
+    obj.incomeSource === 'piggy_bank' && hasValidLinkedPiggy ? 'piggy_bank' : 'salary';
+
   return {
-    version: 4,
+    version: 5,
     updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : new Date().toISOString(),
     profile,
+    incomeSource,
+    incomePiggyBankId: incomeSource === 'piggy_bank' ? rawIncomePiggyId : undefined,
     defaultSalary: Number(obj.defaultSalary) || 0,
     defaultCardId: typeof obj.defaultCardId === 'string' ? obj.defaultCardId : undefined,
     salaryByMonth: (obj.salaryByMonth as Record<string, number>) || {},
@@ -234,6 +312,7 @@ export function normalizeFinanceState(raw: unknown): FinanceState | null {
     transactions,
     settledMonths: (obj.settledMonths as FinanceState['settledMonths']) || {},
     piggyBanks,
+    incomes,
   };
 }
 

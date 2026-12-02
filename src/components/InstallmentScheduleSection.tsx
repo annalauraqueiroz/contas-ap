@@ -276,15 +276,9 @@ export const InstallmentScheduleSection: React.FC<InstallmentScheduleSectionProp
                         <CardIcon className="w-3 h-3" />
                         {plan.cardLabel}
                       </span>
-                      {isPersonalMode && (
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                            plan.isShared
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : 'bg-indigo-50 text-indigo-700'
-                          }`}
-                        >
-                          {plan.isShared ? `Casa (${plan.ownerPct}%)` : 'Pessoal'}
+                      {isPersonalMode && plan.isShared && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                          Casa ({plan.ownerPct}%)
                         </span>
                       )}
                     </div>

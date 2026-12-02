@@ -89,7 +89,11 @@ export const PiggyEvolutionChart: React.FC<PiggyEvolutionChartProps> = ({
           <h3 className="text-sm font-bold text-slate-900">Evolução</h3>
         </div>
         <div className="text-right tabular-nums">
-          <span className="text-[11px] text-slate-500 mr-1.5">{activePoint.label}</span>
+          <span className="text-[11px] text-slate-500 mr-1.5">
+            {activePoint.type === 'yield'
+              ? `${activePoint.label} · CDI`
+              : activePoint.label}
+          </span>
           <span className="text-xs font-extrabold text-emerald-700">
             {formatBRL(activePoint.balance)}
           </span>
@@ -173,10 +177,12 @@ export const PiggyEvolutionChart: React.FC<PiggyEvolutionChartProps> = ({
                 <circle
                   cx={pt.x}
                   cy={pt.y}
-                  r={isSelected ? '4.5' : '3'}
+                  r={isSelected ? '4.5' : pt.type === 'yield' ? '4' : '3'}
                   fill={
                     pt.type === 'withdraw' && pt.id !== 'origin'
                       ? '#f43f5e'
+                      : pt.type === 'yield'
+                      ? '#10b981'
                       : 'var(--color-emerald-600, #059669)'
                   }
                   stroke="#ffffff"

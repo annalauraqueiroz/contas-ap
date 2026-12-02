@@ -73,19 +73,19 @@ export const CardsTab: React.FC<CardsTabProps> = ({
   return (
     <div className="space-y-4">
       {/* Resumo consolidado dos cartões */}
-      <section className="rounded-3xl bg-slate-900 text-white p-5 shadow-lg">
-        <div className="flex items-center justify-between gap-2">
-          <div>
+      <section className="rounded-3xl bg-slate-900 text-white p-5 shadow-lg overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
             <p className="text-xs text-slate-400 font-medium">Total nas Faturas do Mês</p>
-            <p className="text-3xl font-extrabold tabular-nums mt-0.5">
+            <p className="text-2xl sm:text-3xl font-extrabold tabular-nums mt-0.5 break-words">
               {formatBRL(summary.totalCardsInvoice)}
             </p>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="w-full sm:w-auto grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setShowNewCard((v) => !v)}
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-2xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition"
+              className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-2xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition"
             >
               {showNewCard ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
               Cartão
@@ -93,7 +93,7 @@ export const CardsTab: React.FC<CardsTabProps> = ({
             <button
               type="button"
               onClick={() => onOpenAddPurchase(selectedCardId ?? undefined)}
-              className="inline-flex items-center gap-1 px-3.5 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition shadow-md"
+              className="inline-flex items-center justify-center gap-1 px-3.5 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition shadow-md"
             >
               <Plus className="w-4 h-4" />
               Compra
@@ -106,19 +106,19 @@ export const CardsTab: React.FC<CardsTabProps> = ({
             profile.hasPartner ? 'grid-cols-2' : 'grid-cols-1'
           } gap-3 pt-3 border-t border-slate-800`}
         >
-          <div className="rounded-xl bg-slate-800/70 p-2.5">
-            <p className="text-[11px] text-slate-400">Seu gasto líquido</p>
-            <p className="text-base font-bold tabular-nums text-white">
+          <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/25 p-2.5">
+            <p className="text-[11px] text-emerald-300 font-medium">Seu gasto líquido</p>
+            <p className="text-base font-bold tabular-nums text-emerald-300">
               {formatBRL(Math.max(0, summary.totalCardsInvoice - totalPartnerInCards))}
             </p>
           </div>
           {profile.hasPartner && (
-            <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/25 p-2.5">
-              <p className="text-[11px] text-emerald-300 flex items-center gap-1">
+            <div className="rounded-xl bg-slate-800/70 p-2.5">
+              <p className="text-[11px] text-slate-400 flex items-center gap-1">
                 <Users className="w-3 h-3" />
                 Parte de {partnerName}
               </p>
-              <p className="text-base font-bold tabular-nums text-emerald-300">
+              <p className="text-base font-bold tabular-nums text-white">
                 {formatBRL(totalPartnerInCards)}
               </p>
             </div>

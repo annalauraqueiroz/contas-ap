@@ -14,6 +14,7 @@ export type ExpenseCategory =
   | 'Viagens'
   | 'Lazer'
   | 'Saúde'
+  | 'Assinaturas'
   | 'Compras'
   | 'Outros';
 
@@ -99,6 +100,19 @@ export interface SettlementRecord {
 
 export type PiggyBankMode = 'target' | 'free';
 
+export type PiggyBankYieldTaxMode = 'net' | 'gross';
+
+export interface PiggyBankYieldConfig {
+  /** Ativa o cálculo automático de rendimento vinculado ao CDI */
+  enabled: boolean;
+  /** Percentual do CDI (ex: 100, 102, 110, 115) */
+  cdiPercent: number;
+  /** 'net' = desconta IOF + IR regressivo (CDB/Caixinha) | 'gross' = bruto / isento (LCI/LCA) */
+  taxMode: PiggyBankYieldTaxMode;
+  /** Data opcional (YYYY-MM-DD) a partir da qual o rendimento passa a contar */
+  startDate?: string;
+}
+
 export interface PiggyBankEntry {
   id: string;
   type: 'deposit' | 'withdraw';
@@ -106,6 +120,10 @@ export interface PiggyBankEntry {
   /** Data da movimentação (YYYY-MM-DD) */
   date: string;
   note?: string;
+  /** Vínculo automático com conta fixa, fatura ou gasto Pix/Débito para sincronizar/desfazer */
+  linkedKey?: string;
+  /** Mês de referência contábil (YYYY-MM) do gasto/conta que originou a retirada automática */
+  linkedMonthKey?: string;
 }
 
 export interface PiggyBankGoal {
@@ -116,14 +134,39 @@ export interface PiggyBankGoal {
   /** 'target' = sei quanto quero guardar | 'free' = só quero guardar (sem meta) */
   mode: PiggyBankMode;
   targetAmount?: number;
+  /** Configuração opcional de rendimento automático (CDI) */
+  yieldConfig?: PiggyBankYieldConfig;
   createdAt: string;
   entries: PiggyBankEntry[];
 }
+
+export interface IncomeEntry {
+  id: string;
+  description: string;
+  /** Valor total (se parcelado) ou valor mensal (se à vista ou recorrente) */
+  totalAmount: number;
+  installments: number;
+  /** Mês da 1ª parcela ou início da receita (YYYY-MM) */
+  startMonth: string;
+  isRecurring?: boolean;
+  /** Mês final opcional para receitas recorrentes (YYYY-MM) */
+  endMonth?: string;
+  /** Dia previsto de recebimento no mês (1..31), opcional */
+  receiveDay?: number;
+  /** Controle de recebimento por mês (YYYY-MM -> recebido) */
+  receivedMonths: Record<string, boolean>;
+}
+
+export type IncomeSourceType = 'salary' | 'piggy_bank';
 
 export interface FinanceState {
   version: number;
   updatedAt: string;
   profile: ProfileSettings;
+  /** Fonte principal de renda: 'salary' (renda fixa) ou 'piggy_bank' (caixinha com CDI) */
+  incomeSource?: IncomeSourceType;
+  /** ID da caixinha vinculada quando incomeSource === 'piggy_bank' */
+  incomePiggyBankId?: string;
   defaultSalary: number;
   /** ID do cartão principal pré-selecionado ao cadastrar um novo gasto */
   defaultCardId?: string;
@@ -134,6 +177,7 @@ export interface FinanceState {
   transactions: Transaction[];
   settledMonths: Record<string, SettlementRecord>;
   piggyBanks: PiggyBankGoal[];
+  incomes: IncomeEntry[];
 }
 
 export interface CloudConfig {
@@ -143,7 +187,7 @@ export interface CloudConfig {
   autoSync: boolean;
 }
 
-export type AppTheme = 'light' | 'dark' | 'pink' | 'lavender';
+export type AppTheme = 'light' | 'dark' | 'pink' | 'pink-light' | 'lavender';
 
 export interface CyclePreferences {
   /** Se o usuário já concluiu a configuração inicial */

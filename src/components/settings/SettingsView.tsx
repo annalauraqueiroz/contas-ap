@@ -5,24 +5,34 @@ import {
   Check,
   Download,
   Palette,
+  PiggyBank,
   RotateCcw,
   Save,
   Sparkles,
+  TrendingUp,
   Upload,
   Wallet,
 } from 'lucide-react';
-import { AppTheme, CyclePreferences, FinanceState } from '../../types/finance';
+import {
+  AppTheme,
+  CyclePreferences,
+  FinanceState,
+  IncomeSourceType,
+} from '../../types/finance';
 import {
   amountToCents,
   centsToAmount,
   formatBRL,
   formatMonthLabel,
   getBudgetZoneThresholds,
+  getPiggyBankProgress,
   MonthSummary,
   parseDecimalInput,
 } from '../../utils/calculations';
+import { CdiRatesCache } from '../../services/cdiService';
 import { APP_THEMES, normalizeFinanceState } from '../../services/storage';
 import { CurrencyInput } from '../ui/CurrencyInput';
+import { SegmentedControl } from '../ui/SegmentedControl';
 
 interface SettingsViewProps {
   state: FinanceState;
@@ -30,9 +40,12 @@ interface SettingsViewProps {
   currentSummary: MonthSummary;
   cyclePrefs: CyclePreferences;
   currentTheme: AppTheme;
+  cdiCache?: CdiRatesCache | null;
   onChangeTheme: (theme: AppTheme) => void;
   onOpenWelcomeTour: () => void;
   onOpenCycleConfig: () => void;
+  onSetIncomeSource: (source: IncomeSourceType, piggyBankId?: string) => void;
+  onGoToPiggyBank: () => void;
   onUpdateSalary: (monthKey: string, salary: number, extraIncome: number) => void;
   onUpdateWarningThreshold: (threshold: number) => void;
   onImportState: (next: FinanceState) => void;
@@ -54,9 +67,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   currentSummary,
   cyclePrefs,
   currentTheme,
+  cdiCache,
   onChangeTheme,
   onOpenWelcomeTour,
   onOpenCycleConfig,
+  onSetIncomeSource,
+  onGoToPiggyBank,
   onUpdateSalary,
   onUpdateWarningThreshold,
   onImportState,
@@ -67,6 +83,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const ownerName = state.profile.ownerName || 'Você';
   const partnerName = state.profile.partnerName || 'Parceiro(a)';
   const hasPartner = state.profile.hasPartner;
+  const piggyBanks = state.piggyBanks || [];
+  const activeIncomeSource: IncomeSourceType =
+    state.incomeSource === 'piggy_bank' &&
+    Boolean(state.incomePiggyBankId && piggyBanks.some((g) => g.id === state.incomePiggyBankId))
+      ? 'piggy_bank'
+      : 'salary';
+  const [selectedSourceTab, setSelectedSourceTab] = useState<IncomeSourceType>(activeIncomeSource);
+
+  useEffect(() => {
+    setSelectedSourceTab(activeIncomeSource);
+  }, [activeIncomeSource]);
 
   const [salaryInput, setSalaryInput] = useState(String(currentSummary.salary));
   const [extraInput, setExtraInput] = useState(String(currentSummary.extraIncome));
@@ -320,49 +347,152 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         )}
       </section>
 
-      {/* Receitas do Mês */}
-      <section className="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-xs">
-        <div className="flex items-center gap-2 mb-3">
-          <Wallet className="w-4 h-4 text-slate-700" />
-          <h3 className="text-sm font-bold text-slate-900">
-            Receitas em {formatMonthLabel(currentMonthKey)}
-          </h3>
-        </div>
-        <form onSubmit={handleSaveSalary} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">
-                Renda / Salário (R$)
-              </label>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={salaryInput}
-                onChange={(e) => setSalaryInput(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold tabular-nums"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">
-                Extra / Férias / 13º (R$)
-              </label>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={extraInput}
-                onChange={(e) => setExtraInput(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold tabular-nums"
-              />
-            </div>
+      {/* Fonte de Renda (exclusivo: Renda fixa OU Caixinha rendendo CDI) */}
+      <section className="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-xs space-y-3">
+        <div className="flex items-center gap-2">
+          <Wallet className="w-4 h-4 text-emerald-600 shrink-0" />
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">Fonte de Renda</h3>
+            <p className="text-[11px] text-slate-500">
+              Escolha usar uma renda fixa mensal ou vincular uma caixinha (PigBank)
+            </p>
           </div>
-          <button
-            type="submit"
-            className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-1.5"
-          >
-            <Save className="w-4 h-4" />
-            {salarySaved ? 'Receitas salvas!' : 'Salvar receitas deste mês'}
-          </button>
-        </form>
+        </div>
+
+        <SegmentedControl
+          value={selectedSourceTab}
+          onChange={(next) => {
+            setSelectedSourceTab(next);
+            if (next === 'salary') {
+              onSetIncomeSource('salary');
+            } else if (piggyBanks.length > 0) {
+              onSetIncomeSource('piggy_bank', state.incomePiggyBankId || piggyBanks[0].id);
+            }
+          }}
+          options={[
+            {
+              id: 'salary',
+              label: 'Renda fixa',
+              icon: <Wallet className="w-3.5 h-3.5" />,
+            },
+            {
+              id: 'piggy_bank',
+              label: 'Caixinha (CDI)',
+              icon: <PiggyBank className="w-3.5 h-3.5" />,
+            },
+          ]}
+        />
+
+        {selectedSourceTab === 'salary' ? (
+          <form onSubmit={handleSaveSalary} className="space-y-3 pt-1">
+            <p className="text-[11px] font-semibold text-slate-500">
+              Valores para {formatMonthLabel(currentMonthKey)}
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Renda / Salário (R$)
+                </label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={salaryInput}
+                  onChange={(e) => setSalaryInput(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Extra / Férias / 13º (R$)
+                </label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={extraInput}
+                  onChange={(e) => setExtraInput(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold tabular-nums"
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-1.5"
+            >
+              <Save className="w-4 h-4" />
+              {salarySaved ? 'Receitas salvas!' : 'Salvar receitas deste mês'}
+            </button>
+          </form>
+        ) : (
+          <div className="space-y-2.5 pt-1">
+            {piggyBanks.length === 0 ? (
+              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 text-center space-y-2">
+                <p className="text-xs font-bold text-slate-700">
+                  Você ainda não tem nenhuma caixinha criada
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Crie uma caixinha no PigBank (com ou sem CDI) para usá-la como sua renda.
+                </p>
+                <button
+                  type="button"
+                  onClick={onGoToPiggyBank}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
+                >
+                  <PiggyBank className="w-3.5 h-3.5" />
+                  Ir para o PigBank
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-2">
+                  {piggyBanks.map((goal) => {
+                    const p = getPiggyBankProgress(goal, cdiCache);
+                    const isSelected =
+                      activeIncomeSource === 'piggy_bank' && state.incomePiggyBankId === goal.id;
+                    return (
+                      <button
+                        key={goal.id}
+                        type="button"
+                        onClick={() => onSetIncomeSource('piggy_bank', goal.id)}
+                        className={`w-full p-3 rounded-2xl border text-left transition flex items-center justify-between gap-2.5 ${
+                          isSelected
+                            ? 'bg-emerald-50 border-emerald-500 ring-1 ring-emerald-500'
+                            : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="text-xl shrink-0">{goal.emoji}</span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <p className="text-xs font-extrabold text-slate-900 truncate">
+                                {goal.name}
+                              </p>
+                              {goal.yieldConfig?.enabled && (
+                                <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 tabular-nums">
+                                  <TrendingUp className="w-2.5 h-2.5" />
+                                  {goal.yieldConfig.cdiPercent}% CDI
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-600 tabular-nums mt-0.5">
+                              Saldo atual: <strong>{formatBRL(p.balance)}</strong>
+                              {p.netYield > 0 ? ` (+${formatBRL(p.netYield)} CDI)` : ''}
+                            </p>
+                          </div>
+                        </div>
+                        {isSelected && <Check className="w-4 h-4 text-emerald-600 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] text-slate-500 leading-relaxed bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2">
+                  Sua renda e sua sobra do mês acompanham automaticamente o saldo e o rendimento
+                  CDI desta caixinha. Contas fixas pagas, faturas pagas e gastos no{' '}
+                  <strong>Pix/Débito</strong> são descontados dela automaticamente.
+                </p>
+              </>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Backup, Exportação e Templates */}

@@ -1,7 +1,17 @@
-import { CreditCard, FinanceState, FixedBill, Transaction } from '../types/finance';
+import {
+  CreditCard,
+  FinanceState,
+  FixedBill,
+  IncomeEntry,
+  IncomeSourceType,
+  PiggyBankGoal,
+  Transaction,
+} from '../types/finance';
+import { CdiRatesCache, getLocalTodayIso } from '../services/cdiService';
 import { formatBRL } from './currency';
 import { addMonths, diffMonths, formatMonthShort } from './date';
 import { getTransactionPaymentLabel } from './installments';
+import { getEstimatedMonthlyNetRate, getPiggyBankProgress } from './piggyBank';
 
 export function getFixedBillFullAmount(bill: FixedBill, monthKey: string): number {
   if (Object.prototype.hasOwnProperty.call(bill.overridesByMonth, monthKey)) {
@@ -98,6 +108,50 @@ export interface SplitLineItem {
   remainingInstallments?: number;
 }
 
+export interface MonthlyIncomeInstance {
+  income: IncomeEntry;
+  installmentIndex: number; // 1..installments
+  amount: number;
+  endMonth?: string;
+  isReceived: boolean;
+}
+
+export function getIncomesForMonth(
+  incomes: IncomeEntry[],
+  monthKey: string
+): MonthlyIncomeInstance[] {
+  const result: MonthlyIncomeInstance[] = [];
+  for (const inc of incomes) {
+    const offset = diffMonths(inc.startMonth, monthKey);
+    const isReceived = Boolean(inc.receivedMonths?.[monthKey]);
+
+    if (inc.isRecurring) {
+      const withinEnd = !inc.endMonth || diffMonths(monthKey, inc.endMonth) >= 0;
+      if (offset >= 0 && withinEnd) {
+        result.push({
+          income: inc,
+          installmentIndex: 1,
+          amount: inc.totalAmount,
+          endMonth: inc.endMonth,
+          isReceived,
+        });
+      }
+      continue;
+    }
+
+    if (offset >= 0 && offset < inc.installments) {
+      result.push({
+        income: inc,
+        installmentIndex: offset + 1,
+        amount: inc.totalAmount / inc.installments,
+        endMonth: addMonths(inc.startMonth, Math.max(0, inc.installments - 1)),
+        isReceived,
+      });
+    }
+  }
+  return result;
+}
+
 export interface FixedBillMonthBreakdown {
   bill: FixedBill;
   fullAmount: number;
@@ -110,8 +164,14 @@ export interface FixedBillMonthBreakdown {
 
 export interface MonthSummary {
   monthKey: string;
+  incomeSource: IncomeSourceType;
+  linkedPiggyBankName?: string;
+  linkedPiggyBankCurrentBalance?: number;
+  linkedPiggyBankEstimatedYield?: number;
   salary: number;
   extraIncome: number;
+  monthlyIncomes: MonthlyIncomeInstance[];
+  scheduledIncomesTotal: number;
   partnerOwesOwner: number;
   ownerOwesPartner: number;
   netOwnerToPartner: number;
@@ -139,15 +199,39 @@ export interface MonthSummary {
   remainingToPayAmount: number;
 }
 
-export function calculateMonthSummary(state: FinanceState, monthKey: string): MonthSummary {
+function sumAutoWithdrawnForMonth(goal: PiggyBankGoal, monthKey: string): number {
+  let sum = 0;
+  for (const entry of goal.entries) {
+    if (entry.type === 'withdraw' && entry.linkedMonthKey === monthKey) {
+      sum += entry.amount;
+    }
+  }
+  return Number(sum.toFixed(2));
+}
+
+function calculateMonthSummaryCore(
+  state: FinanceState,
+  monthKey: string,
+  salaryOverride?: number,
+  extraIncomeOverride?: number
+): MonthSummary {
   const ownerName = state.profile.ownerName || 'Você';
   const partnerName = state.profile.partnerName || 'Parceiro(a)';
   const hasPartner = state.profile.hasPartner;
 
-  const salary = Object.prototype.hasOwnProperty.call(state.salaryByMonth, monthKey)
-    ? state.salaryByMonth[monthKey]
-    : state.defaultSalary;
-  const extraIncome = state.extraIncomeByMonth[monthKey] ?? 0;
+  const salary =
+    salaryOverride !== undefined
+      ? salaryOverride
+      : Object.prototype.hasOwnProperty.call(state.salaryByMonth, monthKey)
+      ? state.salaryByMonth[monthKey]
+      : state.defaultSalary;
+  const extraIncome =
+    extraIncomeOverride !== undefined
+      ? extraIncomeOverride
+      : state.extraIncomeByMonth[monthKey] ?? 0;
+
+  const monthlyIncomes = getIncomesForMonth(state.incomes || [], monthKey);
+  const scheduledIncomesTotal = monthlyIncomes.reduce((sum, i) => sum + i.amount, 0);
 
   const monthTxs = getTransactionsForMonth(state.transactions, monthKey);
 
@@ -424,12 +508,13 @@ export function calculateMonthSummary(state: FinanceState, monthKey: string): Mo
     ownerCashExpensesTotal +
     ownerPartOfPartnerPurchases;
 
-  const totalInflowsGross = salary + extraIncome + partnerOwesOwner;
+  const totalInflowsGross =
+    salary + extraIncome + scheduledIncomesTotal + partnerOwesOwner;
   const remainingBudget = totalInflowsGross - totalOutflowsGross;
   const committedPct =
     totalInflowsGross > 0 ? Math.min(100, (totalOutflowsGross / totalInflowsGross) * 100) : 0;
 
-  // Orçamento livre do mês = Renda (salário + extras) - Contas Fixas líquidas - Reservas líquidas
+  // Orçamento livre do mês = Renda (salário + extras + receitas agendadas) - Contas Fixas líquidas - Reservas líquidas
   let fixedAndReserveOwnerNet = 0;
   for (const fb of fixedBillsBreakdown) {
     if (fb.paidOnCardName) continue;
@@ -445,7 +530,10 @@ export function calculateMonthSummary(state: FinanceState, monthKey: string): Mo
     }
   }
 
-  const freeBudgetTotal = Math.max(0, salary + extraIncome - fixedAndReserveOwnerNet);
+  const freeBudgetTotal = Math.max(
+    0,
+    salary + extraIncome + scheduledIncomesTotal - fixedAndReserveOwnerNet
+  );
   const freeBudgetUsed = Math.max(0, freeBudgetTotal - remainingBudget);
   const freeBudgetUsedPct =
     freeBudgetTotal > 0
@@ -489,8 +577,11 @@ export function calculateMonthSummary(state: FinanceState, monthKey: string): Mo
 
   return {
     monthKey,
+    incomeSource: 'salary',
     salary,
     extraIncome,
+    monthlyIncomes,
+    scheduledIncomesTotal,
     partnerOwesOwner,
     ownerOwesPartner,
     netOwnerToPartner,
@@ -516,5 +607,89 @@ export function calculateMonthSummary(state: FinanceState, monthKey: string): Mo
     paidAmount,
     totalPayableAmount,
     remainingToPayAmount,
+  };
+}
+
+export function calculateMonthSummary(
+  state: FinanceState,
+  monthKey: string,
+  cdiCache?: CdiRatesCache | null
+): MonthSummary {
+  const linkedPiggy =
+    state.incomeSource === 'piggy_bank' && state.incomePiggyBankId
+      ? (state.piggyBanks || []).find((g) => g.id === state.incomePiggyBankId)
+      : undefined;
+
+  if (!linkedPiggy) {
+    return calculateMonthSummaryCore(state, monthKey);
+  }
+
+  const anchorMonthKey = getLocalTodayIso().slice(0, 7);
+  const progress = getPiggyBankProgress(linkedPiggy, cdiCache);
+  const monthlyRate =
+    progress.balance > 0 && progress.estimatedMonthlyYield > 0
+      ? progress.estimatedMonthlyYield / progress.balance
+      : getEstimatedMonthlyNetRate(linkedPiggy, cdiCache);
+
+  const monthDelta = diffMonths(anchorMonthKey, monthKey);
+
+  // Meses passados: usa histórico salvo (ou 0) sem distorcer com saldo de hoje
+  if (monthDelta < 0) {
+    const pastSalary = state.salaryByMonth[monthKey] ?? 0;
+    return {
+      ...calculateMonthSummaryCore(state, monthKey, pastSalary, 0),
+      incomeSource: 'piggy_bank',
+      linkedPiggyBankName: linkedPiggy.name,
+      linkedPiggyBankCurrentBalance: progress.balance,
+      linkedPiggyBankEstimatedYield: progress.netYield,
+    };
+  }
+
+  // Mês atual (âncora): saldo real com CDI + retiradas automáticas já feitas neste mês
+  // (evita contar em dobro contas/Pix que já foram abatidos da caixinha e constam nas saídas do mês)
+  const anchorAutoWithdrawn = sumAutoWithdrawnForMonth(linkedPiggy, anchorMonthKey);
+  const anchorStartingBalance = Number((progress.balance + anchorAutoWithdrawn).toFixed(2));
+  const anchorSummary = calculateMonthSummaryCore(
+    state,
+    anchorMonthKey,
+    anchorStartingBalance,
+    0
+  );
+
+  if (monthDelta === 0) {
+    return {
+      ...anchorSummary,
+      incomeSource: 'piggy_bank',
+      linkedPiggyBankName: linkedPiggy.name,
+      linkedPiggyBankCurrentBalance: progress.balance,
+      linkedPiggyBankEstimatedYield: progress.netYield,
+    };
+  }
+
+  // Meses futuros: saldo acumulado mês a mês (sobra do mês anterior + rendimento CDI estimado)
+  const steps = Math.min(monthDelta, 36);
+  let rollingBalance = anchorSummary.remainingBudget;
+  let lastSummary = anchorSummary;
+  let lastEstimatedYield = 0;
+
+  for (let step = 1; step <= steps; step += 1) {
+    const stepMonthKey = addMonths(anchorMonthKey, step);
+    const yieldForMonth =
+      rollingBalance > 0 ? Number((rollingBalance * monthlyRate).toFixed(2)) : 0;
+    const autoWithdrawnStep = sumAutoWithdrawnForMonth(linkedPiggy, stepMonthKey);
+    const startingForStep = Number(
+      (rollingBalance + yieldForMonth + autoWithdrawnStep).toFixed(2)
+    );
+    lastSummary = calculateMonthSummaryCore(state, stepMonthKey, startingForStep, 0);
+    rollingBalance = lastSummary.remainingBudget;
+    lastEstimatedYield = yieldForMonth;
+  }
+
+  return {
+    ...lastSummary,
+    incomeSource: 'piggy_bank',
+    linkedPiggyBankName: linkedPiggy.name,
+    linkedPiggyBankCurrentBalance: Math.max(0, Number(rollingBalance.toFixed(2))),
+    linkedPiggyBankEstimatedYield: lastEstimatedYield,
   };
 }

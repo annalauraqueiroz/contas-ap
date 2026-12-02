@@ -131,7 +131,7 @@ export const AnnualProjectionTable: React.FC<AnnualProjectionTableProps> = ({
               </td>
               {annualSummaries.map((s) => (
                 <td key={s.monthKey} className="py-2 px-2.5 text-right text-slate-700">
-                  {formatBRL(s.salary + s.extraIncome)}
+                  {formatBRL(s.salary + s.extraIncome + s.scheduledIncomesTotal)}
                 </td>
               ))}
             </tr>

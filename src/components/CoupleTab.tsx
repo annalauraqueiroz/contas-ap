@@ -63,12 +63,14 @@ const SplitItemsCard: React.FC<SplitItemsCardProps> = ({
 
   return (
     <section className="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-xs">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex items-center gap-2 min-w-0">
           {icon}
-          <h3 className="text-sm font-bold text-slate-900">{title}</h3>
+          <h3 className="text-sm font-bold text-slate-900 truncate">{title}</h3>
         </div>
-        <span className={`text-sm font-extrabold tabular-nums ${totalClassName}`}>
+        <span
+          className={`text-sm font-extrabold tabular-nums whitespace-nowrap shrink-0 ${totalClassName}`}
+        >
           {totalLabel}
         </span>
       </div>
@@ -100,12 +102,24 @@ const SplitItemsCard: React.FC<SplitItemsCardProps> = ({
                         {item.cardLabel}
                       </span>
                     )}
-                    {item.installmentLabel && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700">
-                        {item.installmentLabel}
-                        {item.endMonth ? ` · até ${formatMonthShort(item.endMonth)}` : ''}
-                      </span>
-                    )}
+                    {item.installmentLabel && (() => {
+                      const isLastInstallment = item.remainingInstallments === 0;
+                      return (
+                        <span
+                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
+                            isLastInstallment
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {isLastInstallment
+                            ? `🎉 ${item.installmentLabel} · Última parcela`
+                            : `${item.installmentLabel}${
+                                item.endMonth ? ` · até ${formatMonthShort(item.endMonth)}` : ''
+                              }`}
+                        </span>
+                      );
+                    })()}
                   </div>
                   <p className="text-[11px] text-slate-500">
                     {linkedTx
@@ -289,18 +303,20 @@ export const CoupleTab: React.FC<CoupleTabProps> = ({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={onToggleSettled}
-            className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition ${
-              isSettled
-                ? 'bg-emerald-400 text-emerald-950'
-                : 'bg-white/15 text-white hover:bg-white/25'
-            }`}
-          >
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            {isSettled ? 'Acertado' : 'Marcar pago'}
-          </button>
+          {(Math.abs(summary.netOwnerToPartner) >= 0.01 || isSettled) && (
+            <button
+              type="button"
+              onClick={onToggleSettled}
+              className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition ${
+                isSettled
+                  ? 'bg-emerald-400 text-emerald-950'
+                  : 'bg-white/15 text-white hover:bg-white/25'
+              }`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              {isSettled ? 'Acertado' : 'Marcar pago'}
+            </button>
+          )}
         </div>
 
         {/* Fórmula visual transparente */}
@@ -318,8 +334,8 @@ export const CoupleTab: React.FC<CoupleTabProps> = ({
             <p className="text-[11px] text-emerald-200">
               Parte de {partnerName} nas suas contas
             </p>
-            <p className="text-base font-extrabold tabular-nums mt-0.5">
-              − {formatBRL(summary.partnerOwesOwner)}
+            <p className="text-base font-extrabold tabular-nums whitespace-nowrap mt-0.5">
+              {formatBRL(summary.partnerOwesOwner)}
             </p>
             <p className="text-[10px] text-emerald-200/80">Contas fixas + seus cartões</p>
           </div>
@@ -333,7 +349,7 @@ export const CoupleTab: React.FC<CoupleTabProps> = ({
             className="py-2.5 px-3 rounded-xl bg-white text-emerald-950 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-emerald-50 transition"
           >
             {copied ? <Check className="w-4 h-4 text-emerald-700" /> : <Copy className="w-4 h-4" />}
-            {copied ? 'Resumo copiado!' : 'Copiar pro WhatsApp'}
+            {copied ? 'Resumo copiado!' : 'Copiar resumo'}
           </button>
           <button
             type="button"
@@ -368,8 +384,8 @@ export const CoupleTab: React.FC<CoupleTabProps> = ({
 
       {/* Bloco 1: Contas e cartões que o parceiro(a) paga */}
       <SplitItemsCard
-        title={`${partnerName} paga · Sua parte`}
-        icon={<Home className="w-4 h-4 text-indigo-600" />}
+        title={`${partnerName} paga`}
+        icon={<Home className="w-4 h-4 text-indigo-600 shrink-0" />}
         totalLabel={formatBRL(summary.ownerOwesPartner)}
         totalClassName="text-indigo-700"
         emptyText="Nenhum item neste mês."
@@ -385,9 +401,9 @@ export const CoupleTab: React.FC<CoupleTabProps> = ({
 
       {/* Bloco 2: Contas e cartões que você paga */}
       <SplitItemsCard
-        title={`Você paga · Parte de ${partnerName} (abatido)`}
-        icon={<Users className="w-4 h-4 text-emerald-600" />}
-        totalLabel={`− ${formatBRL(summary.partnerOwesOwner)}`}
+        title="Você paga"
+        icon={<Users className="w-4 h-4 text-emerald-600 shrink-0" />}
+        totalLabel={formatBRL(summary.partnerOwesOwner)}
         totalClassName="text-emerald-700"
         emptyText="Nenhuma conta ou compra dividida neste mês."
         items={summary.partnerOwesItems}

@@ -15,7 +15,9 @@ function formatWhatsAppLineItem(
     metaParts.push('Assinatura');
   } else if (item.installmentLabel) {
     metaParts.push(
-      item.endMonth
+      item.remainingInstallments === 0
+        ? `${item.installmentLabel} · última parcela`
+        : item.endMonth
         ? `${item.installmentLabel} · até ${formatMonthShort(item.endMonth)}`
         : item.installmentLabel
     );

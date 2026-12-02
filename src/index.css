@@ -4,12 +4,30 @@
   html,
   body {
     -webkit-tap-highlight-color: transparent;
-    overscroll-behavior-y: none;
+    overscroll-behavior-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background-color: #f8fafc;
   }
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+}
+
+html[data-theme="lavender"] {
+  background-color: #f7f5ff;
+}
+
+html[data-theme="dark"] {
+  background-color: #090d16;
+}
+
+html[data-theme="pink"] {
+  background-color: #120810;
+}
+
+html[data-theme="pink-light"] {
+  background-color: #f8e1ec;
 }
 
 .pt-safe {
@@ -62,6 +80,61 @@
 .animate-confetti-delay {
   display: inline-block;
   animation: confetti-float 2.6s ease-in-out 0.4s infinite;
+}
+
+/* Transições fluidas estilo iOS (GPU-accelerated: apenas transform + opacity) */
+@keyframes tab-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes backdrop-fade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes sheet-up {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-tab-enter {
+  animation: tab-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-backdrop-fade {
+  animation: backdrop-fade 0.18s ease-out both;
+}
+
+.animate-sheet-up {
+  animation: sheet-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-tab-enter,
+  .animate-backdrop-fade,
+  .animate-sheet-up,
+  .animate-celebrate-pop,
+  .animate-confetti,
+  .animate-confetti-delay {
+    animation: none !important;
+  }
 }
 
 /* ============================================================================
@@ -327,6 +400,16 @@ html[data-theme="dark"] .bg-white\/95.text-slate-900 {
   color: #0f172a !important;
 }
 
+/* Abas segmentadas (Visão Geral / Meus Gastos, Ativas / Todas) com destaque claro no escuro */
+html[data-theme="dark"] .segmented-track {
+  background-color: #141d2e !important;
+}
+
+html[data-theme="dark"] .segmented-active {
+  background-color: #334155 !important;
+  color: #ffffff !important;
+}
+
 /* ============================================================================
    TEMA: GIRLY PINK (ESCURO / NOTURNO)
    Escala monotônica de rosa (50 claro -> 950 escuro) para contraste perfeito!
@@ -585,4 +668,94 @@ html[data-theme="pink"] .bg-gradient-to-br .bg-white svg {
 html[data-theme="pink"] .bg-white\/95.text-slate-900 {
   background-color: rgba(255, 255, 255, 0.95) !important;
   color: #4a1230 !important;
+}
+
+/* Abas segmentadas (Visão Geral / Meus Gastos, Ativas / Todas, Ajustes / Planilha) em rosa claro no Dark Pink */
+html[data-theme="pink"] .segmented-track {
+  background-color: #24101f !important;
+}
+
+html[data-theme="pink"] .segmented-active {
+  background-color: #f472b6 !important;
+  color: #26091b !important;
+}
+
+html[data-theme="pink"] .segmented-active svg {
+  color: #26091b !important;
+}
+
+/* ============================================================================
+   TEMA: ROSA PASTEL (GIRLY PINK SUAVE / CLARINHO, SEM SER MUITO BRANCO)
+   Fundo rosa pastel suave (#f8e1ec) + cards blush (#fff4f9) + texto vinho AA+
+   ============================================================================ */
+html[data-theme="pink-light"] {
+  --color-slate-50: #f8e1ec;
+  --color-slate-100: #f3cfe0;
+  --color-slate-200: #eab9d2;
+  --color-slate-300: #dc9cbd;
+  --color-slate-400: #a86487;
+  --color-slate-500: #854266;
+  --color-slate-600: #6d2d50;
+  --color-slate-700: #571d3d;
+  --color-slate-800: #4c1534;
+  --color-slate-900: #3d0f29;
+  --color-slate-950: #280719;
+
+  --color-emerald-50: #fdf2f8;
+  --color-emerald-100: #fce7f3;
+  --color-emerald-200: #fbcfe8;
+  --color-emerald-300: #f9a8d4;
+  --color-emerald-400: #f472b6;
+  --color-emerald-500: #ec4899;
+  --color-emerald-600: #db2777;
+  --color-emerald-700: #be185d;
+  --color-emerald-800: #9d174d;
+  --color-emerald-900: #831843;
+  --color-emerald-950: #500724;
+
+  --color-teal-50: #fff1f2;
+  --color-teal-600: #e11d48;
+  --color-teal-900: #881337;
+
+  --color-indigo-50: #faf5ff;
+  --color-indigo-100: #f3e8ff;
+  --color-indigo-200: #e9d5ff;
+  --color-indigo-300: #d8b4fe;
+  --color-indigo-400: #c084fc;
+  --color-indigo-500: #a855f7;
+  --color-indigo-600: #9333ea;
+  --color-indigo-700: #7e22ce;
+  --color-indigo-900: #581c87;
+  --color-indigo-950: #3b0764;
+}
+
+html[data-theme="pink-light"] body,
+html[data-theme="pink-light"] .bg-slate-50 {
+  background-color: #f8e1ec !important;
+}
+
+html[data-theme="pink-light"] .bg-white {
+  background-color: #fff4f9 !important;
+}
+
+html[data-theme="pink-light"] .ring-white {
+  --tw-ring-color: #fff4f9 !important;
+}
+
+html[data-theme="pink-light"] .segmented-track {
+  background-color: #f1c6db !important;
+}
+
+html[data-theme="pink-light"] .segmented-active {
+  background-color: #fff7fb !important;
+  color: #831843 !important;
+}
+
+html[data-theme="pink-light"] td.sticky.bg-white {
+  background-color: #fff4f9 !important;
+}
+
+html[data-theme="pink-light"] td.sticky.bg-slate-50,
+html[data-theme="pink-light"] th.sticky.bg-slate-50 {
+  background-color: #f3cfe0 !important;
 }

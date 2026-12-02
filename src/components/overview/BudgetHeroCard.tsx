@@ -1,5 +1,5 @@
 import React from 'react';
-import { PiggyBank, TrendingDown, TrendingUp } from 'lucide-react';
+import { ChevronRight, PiggyBank, TrendingDown, TrendingUp } from 'lucide-react';
 import { CyclePreferences, ProfileSettings } from '../../types/finance';
 import {
   formatBRL,
@@ -16,6 +16,7 @@ interface BudgetHeroCardProps {
   openCardMonth: string;
   isPaymentMonth: boolean;
   isOpenCardMonth: boolean;
+  onGoToPiggyBank: () => void;
 }
 
 export const BudgetHeroCard: React.FC<BudgetHeroCardProps> = ({
@@ -25,6 +26,7 @@ export const BudgetHeroCard: React.FC<BudgetHeroCardProps> = ({
   openCardMonth,
   isPaymentMonth,
   isOpenCardMonth,
+  onGoToPiggyBank,
 }) => {
   const ownerGreeting =
     profile.ownerName && profile.ownerName !== 'Você'
@@ -47,50 +49,25 @@ export const BudgetHeroCard: React.FC<BudgetHeroCardProps> = ({
   );
 
   return (
-    <section className="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 text-white p-5 shadow-xl shadow-slate-900/15">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <p className="text-sm font-extrabold text-white">{ownerGreeting}</p>
-            {isOpenCardMonth && (
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">
-                Fatura aberta
-              </span>
-            )}
-            {isPaymentMonth && !isOpenCardMonth && (
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/25 text-indigo-200">
-                Contas a pagar
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-slate-300 mt-1">
-            {budgetZone === 'over'
-              ? 'Seu orçamento deste mês passou em'
-              : 'Você ainda pode gastar no mês'}
-          </p>
-          <p
-            className={`mt-0.5 text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums ${
-              budgetZone === 'over' || budgetZone === 'critical'
-                ? 'text-rose-400'
-                : budgetZone === 'warning'
-                ? 'text-orange-400'
-                : budgetZone === 'attention'
-                ? 'text-amber-300'
-                : 'text-emerald-400'
-            }`}
-          >
-            {formatBRL(summary.remainingBudget)}
-          </p>
-          {dailyInfo && (
-            <p className="mt-1 text-xs text-slate-300 tabular-nums">
-              ≈ <strong className="text-white">{formatBRL(dailyInfo.dailyAmount)}/dia</strong>{' '}
-              <span className="text-slate-400">{dailyInfo.label}</span>
-            </p>
+    <section className="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 text-white p-5 shadow-xl shadow-slate-900/15 overflow-hidden">
+      {/* Linha superior: Saudação + selo de ciclo à esquerda, % do livre à direita */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-center gap-2 flex-wrap min-w-0">
+          <p className="text-sm font-extrabold text-white">{ownerGreeting}</p>
+          {isOpenCardMonth && (
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 whitespace-nowrap">
+              Fatura aberta
+            </span>
+          )}
+          {isPaymentMonth && !isOpenCardMonth && (
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/25 text-indigo-200 whitespace-nowrap">
+              Contas a pagar
+            </span>
           )}
         </div>
 
         <span
-          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold shrink-0 ${
+          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold shrink-0 whitespace-nowrap ${
             budgetZone === 'over' || budgetZone === 'critical'
               ? 'bg-rose-500/20 text-rose-300'
               : budgetZone === 'warning'
@@ -108,6 +85,34 @@ export const BudgetHeroCard: React.FC<BudgetHeroCardProps> = ({
           )}
           {summary.freeBudgetUsedPct.toFixed(0)}% do livre
         </span>
+      </div>
+
+      {/* Valor principal em largura total (nunca quebra o sinal negativo em outra linha) */}
+      <div className="mt-2">
+        <p className="text-xs text-slate-300">
+          {budgetZone === 'over'
+            ? 'Seu orçamento deste mês passou em'
+            : 'Você ainda pode gastar no mês'}
+        </p>
+        <p
+          className={`mt-0.5 text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums whitespace-nowrap ${
+            budgetZone === 'over' || budgetZone === 'critical'
+              ? 'text-rose-400'
+              : budgetZone === 'warning'
+              ? 'text-orange-400'
+              : budgetZone === 'attention'
+              ? 'text-amber-300'
+              : 'text-emerald-400'
+          }`}
+        >
+          {formatBRL(summary.remainingBudget)}
+        </p>
+        {dailyInfo && (
+          <p className="mt-1 text-xs text-slate-300 tabular-nums">
+            ≈ <strong className="text-white">{formatBRL(dailyInfo.dailyAmount)}/dia</strong>{' '}
+            <span className="text-slate-400">{dailyInfo.label}</span>
+          </p>
+        )}
       </div>
 
       {/* Avisos de Economia */}
@@ -179,14 +184,23 @@ export const BudgetHeroCard: React.FC<BudgetHeroCardProps> = ({
 
       {/* 3 Métricas */}
       <div className="mt-4 grid grid-cols-3 gap-2 pt-3 border-t border-slate-800">
-        <div>
+        <div className="min-w-0">
           <p className="text-[11px] text-slate-400">Entradas</p>
           <p className="text-sm font-bold tabular-nums text-white">
             {formatBRL(summary.totalInflowsGross)}
           </p>
-          <p className="text-[10px] text-slate-400 tabular-nums">
-            Renda {formatBRL(summary.salary + summary.extraIncome)}
-          </p>
+          {summary.incomeSource === 'piggy_bank' ? (
+            <p className="text-[10px] text-emerald-300 tabular-nums truncate">
+              🐷 {summary.linkedPiggyBankName || 'Caixinha'}
+              {summary.linkedPiggyBankEstimatedYield && summary.linkedPiggyBankEstimatedYield > 0
+                ? ` · +${formatBRL(summary.linkedPiggyBankEstimatedYield)}`
+                : ''}
+            </p>
+          ) : (
+            <p className="text-[10px] text-slate-400 tabular-nums truncate">
+              Renda {formatBRL(summary.salary + summary.extraIncome + summary.scheduledIncomesTotal)}
+            </p>
+          )}
         </div>
         <div>
           <p className="text-[11px] text-slate-400">Total Contas</p>
@@ -197,10 +211,16 @@ export const BudgetHeroCard: React.FC<BudgetHeroCardProps> = ({
             Cartões {formatBRL(summary.totalCardsInvoice)}
           </p>
         </div>
-        <div>
+        <button
+          type="button"
+          onClick={onGoToPiggyBank}
+          className="text-left rounded-xl -m-1.5 p-1.5 hover:bg-white/5 active:scale-[0.98] transition group min-w-0"
+          aria-label="Abrir PigBank"
+        >
           <p className="text-[11px] text-slate-400 flex items-center gap-1">
-            <PiggyBank className="w-3 h-3 text-emerald-400" />
-            Reserva
+            <PiggyBank className="w-3 h-3 text-emerald-400 shrink-0" />
+            <span>Reserva</span>
+            <ChevronRight className="w-3 h-3 text-slate-500 group-hover:text-emerald-300 transition shrink-0" />
           </p>
           <p className="text-sm font-bold tabular-nums text-emerald-300">
             {formatBRL(summary.personalReserveTotal + summary.sharedReserveTotal)}
@@ -212,9 +232,9 @@ export const BudgetHeroCard: React.FC<BudgetHeroCardProps> = ({
               ? 'Reserva da Casa'
               : summary.personalReserveTotal > 0
               ? 'Reserva Pessoal'
-              : 'nenhuma no mês'}
+              : 'abrir PigBank'}
           </p>
-        </div>
+        </button>
       </div>
     </section>
   );

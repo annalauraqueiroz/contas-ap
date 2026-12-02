@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   CyclePreferences,
   FixedBill,
+  IncomeEntry,
   PersonRole,
   ProfileSettings,
   SplitType,
@@ -11,6 +12,7 @@ import { createDemoState, createEmptyState } from './data/templates';
 import { clearAllLocalData } from './services/storage';
 import { calculateMonthSummary, formatBRL } from './utils/calculations';
 import { useAppPreferences } from './hooks/useAppPreferences';
+import { useCdiRates } from './hooks/useCdiRates';
 import { useCloudSync } from './hooks/useCloudSync';
 import { StarterTemplate, useFinanceStore } from './hooks/useFinanceStore';
 import { AppHeader } from './components/layout/AppHeader';
@@ -19,6 +21,7 @@ import { OverviewTab } from './components/OverviewTab';
 import { CardsTab } from './components/CardsTab';
 import { CoupleTab } from './components/CoupleTab';
 import { PiggyBankTab } from './components/PiggyBankTab';
+import { PlanningTab } from './components/PlanningTab';
 import { AnnualAndSettingsTab } from './components/AnnualAndSettingsTab';
 import { AddPurchaseModal } from './components/AddPurchaseModal';
 import { CycleOnboardingModal } from './components/CycleOnboardingModal';
@@ -33,6 +36,7 @@ interface AddModalDefaults {
   monthKey?: string;
   includedInBase?: boolean;
   recurring?: boolean;
+  entryKind?: 'expense' | 'income';
 }
 
 export function App() {
@@ -43,12 +47,18 @@ export function App() {
     useAppPreferences();
 
   const { cloudReady, syncStatus } = useCloudSync(state, store.setState);
+  const {
+    cdiCache,
+    status: cdiStatus,
+    refreshNow: refreshCdiNow,
+  } = useCdiRates(state.piggyBanks || [], false);
 
   const hasExistingData = state.fixedBills.length > 0 || state.transactions.length > 0;
   const isFirstVisit = !cyclePrefs.onboardingCompleted && !hasExistingData;
 
   const [monthKey, setMonthKey] = useState<string>(() => cycle.defaultMonth);
   const [activeTab, setActiveTab] = useState<TabId>('overview');
+  const [overviewSubView, setOverviewSubView] = useState<'general' | 'insights'>('general');
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [isWelcomeTourOpen, setIsWelcomeTourOpen] = useState<boolean>(() => isFirstVisit);
   const [isCycleModalOpen, setIsCycleModalOpen] = useState<boolean>(
@@ -60,6 +70,7 @@ export function App() {
   const [editingBill, setEditingBill] = useState<FixedBill | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [editingIncome, setEditingIncome] = useState<IncomeEntry | null>(null);
   const [modalDefaults, setModalDefaults] = useState<AddModalDefaults>({});
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -68,10 +79,13 @@ export function App() {
     onConfirm: () => void;
   } | null>(null);
 
-  const summary = useMemo(() => calculateMonthSummary(state, monthKey), [state, monthKey]);
+  const summary = useMemo(
+    () => calculateMonthSummary(state, monthKey, cdiCache),
+    [state, monthKey, cdiCache]
+  );
   const paymentMonthSummary = useMemo(
-    () => calculateMonthSummary(state, cycle.paymentMonth),
-    [state, cycle.paymentMonth]
+    () => calculateMonthSummary(state, cycle.paymentMonth, cdiCache),
+    [state, cycle.paymentMonth, cdiCache]
   );
 
   const handleSaveOnboarding = ({
@@ -88,6 +102,9 @@ export function App() {
     const resolved = updateCyclePrefs(prefs);
     store.applyOnboardingState(profile, defaultSalary, starterTemplate);
     setMonthKey(resolved.defaultMonth);
+    if (!profile.hasPartner && activeTab === 'couple') {
+      setActiveTab('overview');
+    }
     setIsCycleModalOpen(false);
   };
 
@@ -111,12 +128,21 @@ export function App() {
       ? cycle.openCardMonth
       : monthKey;
     setEditingTransaction(null);
+    setEditingIncome(null);
     setModalDefaults({ ...opts, monthKey: smartMonth });
     setIsAddModalOpen(true);
   };
 
   const openEditTransactionModal = (tx: Transaction) => {
+    setEditingIncome(null);
     setEditingTransaction(tx);
+    setModalDefaults({});
+    setIsAddModalOpen(true);
+  };
+
+  const openEditIncomeModal = (income: IncomeEntry) => {
+    setEditingTransaction(null);
+    setEditingIncome(income);
     setModalDefaults({});
     setIsAddModalOpen(true);
   };
@@ -212,6 +238,31 @@ export function App() {
     });
   };
 
+  const requestDeleteIncome = (incomeId: string) => {
+    const inc = (state.incomes || []).find((i) => i.id === incomeId);
+    if (!inc) return;
+    const message = inc.isRecurring
+      ? `Tem certeza que deseja excluir a receita recorrente "${inc.description}" (${formatBRL(
+          inc.totalAmount
+        )}/mês)?`
+      : inc.installments > 1
+      ? `Tem certeza que deseja excluir "${inc.description}" (${inc.installments}x de ${formatBRL(
+          inc.totalAmount / inc.installments
+        )})? Todas as parcelas serão removidas.`
+      : `Tem certeza que deseja excluir a receita "${inc.description}" (${formatBRL(
+          inc.totalAmount
+        )})?`;
+
+    setConfirmState({
+      title: 'Excluir receita?',
+      message,
+      onConfirm: () => {
+        store.deleteIncome(incomeId);
+        setConfirmState(null);
+      },
+    });
+  };
+
   const handleResetAsNewUser = () => {
     clearAllLocalData();
     const resolved = resetCyclePrefs();
@@ -221,8 +272,6 @@ export function App() {
     setIsCycleModalOpen(false);
     setIsWelcomeTourOpen(true);
   };
-
-  const coupleTabLabel = state.profile.hasPartner ? 'Casa' : 'Divisão';
 
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900 flex flex-col">
@@ -244,8 +293,11 @@ export function App() {
       />
 
       <main className="flex-1 w-full max-w-xl mx-auto px-4 pt-4 pb-24">
+        <div key={activeTab} className="animate-tab-enter">
         {activeTab === 'overview' && (
           <OverviewTab
+            subView={overviewSubView}
+            onChangeSubView={setOverviewSubView}
             summary={summary}
             profile={state.profile}
             cyclePrefs={cyclePrefs}
@@ -260,6 +312,7 @@ export function App() {
               setActiveTab('cards');
             }}
             onGoToCouple={() => setActiveTab('couple')}
+            onGoToPiggyBank={() => setActiveTab('piggy')}
             onToggleBillPaid={(billId) => store.toggleBillPaid(billId, monthKey)}
             onToggleCardPaid={(cardId) => store.toggleCardPaid(cardId, monthKey)}
             onOpenNewFixedBill={() => openEditBillModal(null)}
@@ -270,6 +323,10 @@ export function App() {
             onEditTransaction={openEditTransactionModal}
             onDeleteTransaction={requestDeleteTransaction}
             onOpenAddSubscription={() => openAddModal({ recurring: true })}
+            onOpenAddIncome={() => openAddModal({ entryKind: 'income', forceCurrentMonth: true })}
+            onToggleIncomeReceived={(incomeId) => store.toggleIncomeReceived(incomeId, monthKey)}
+            onEditIncome={openEditIncomeModal}
+            onDeleteIncome={requestDeleteIncome}
           />
         )}
 
@@ -329,10 +386,43 @@ export function App() {
         {activeTab === 'piggy' && (
           <PiggyBankTab
             goals={state.piggyBanks || []}
+            incomePiggyBankId={
+              state.incomeSource === 'piggy_bank' ? state.incomePiggyBankId : undefined
+            }
+            cdiCache={cdiCache}
+            cdiStatus={cdiStatus}
+            onRefreshCdi={refreshCdiNow}
+            onToggleIncomeSource={(goalId) =>
+              goalId
+                ? store.setIncomeSource('piggy_bank', goalId)
+                : store.setIncomeSource('salary')
+            }
             onSaveGoal={store.savePiggyBank}
             onDeleteGoal={requestDeletePiggyBank}
             onAddEntry={store.addPiggyBankEntry}
             onDeleteEntry={requestDeletePiggyBankEntry}
+          />
+        )}
+
+        {activeTab === 'planning' && (
+          <PlanningTab
+            state={state}
+            summary={summary}
+            cyclePrefs={cyclePrefs}
+            cdiCache={cdiCache}
+            onSelectMonth={(mk) => {
+              setMonthKey(mk);
+              setActiveTab('overview');
+            }}
+            onToggleBillPaid={(billId) => store.toggleBillPaid(billId, monthKey)}
+            onToggleCardPaid={(cardId) => store.toggleCardPaid(cardId, monthKey)}
+            onToggleIncomeReceived={(incomeId) => store.toggleIncomeReceived(incomeId, monthKey)}
+            onEditFixedBill={(bill) => openEditBillModal(bill)}
+            onEditIncome={openEditIncomeModal}
+            onGoToCard={(cardId) => {
+              setSelectedCardId(cardId);
+              setActiveTab('cards');
+            }}
           />
         )}
 
@@ -342,9 +432,12 @@ export function App() {
             currentMonthKey={monthKey}
             cyclePrefs={cyclePrefs}
             currentTheme={theme}
+            cdiCache={cdiCache}
             onChangeTheme={setTheme}
             onOpenWelcomeTour={() => setIsWelcomeTourOpen(true)}
             onOpenCycleConfig={() => setIsCycleModalOpen(true)}
+            onSetIncomeSource={store.setIncomeSource}
+            onGoToPiggyBank={() => setActiveTab('piggy')}
             onSelectMonth={(mk) => {
               setMonthKey(mk);
               setActiveTab('overview');
@@ -358,11 +451,12 @@ export function App() {
             }
           />
         )}
+        </div>
       </main>
 
       <BottomNav
         activeTab={activeTab}
-        coupleTabLabel={coupleTabLabel}
+        hasPartner={state.profile.hasPartner}
         onSelectTab={setActiveTab}
         onOpenAddModal={() => openAddModal()}
       />
@@ -373,18 +467,23 @@ export function App() {
           onClose={() => {
             setIsAddModalOpen(false);
             setEditingTransaction(null);
+            setEditingIncome(null);
           }}
           cards={state.cards}
           defaultCardId={state.defaultCardId}
           profile={state.profile}
           defaultMonthKey={modalDefaults.monthKey || monthKey}
+          currentMonthKey={monthKey}
           initialCardId={modalDefaults.cardId}
           defaultSplit={modalDefaults.split}
           defaultPaidBy={modalDefaults.paidBy}
           defaultIncludedInBase={modalDefaults.includedInBase}
           defaultRecurring={modalDefaults.recurring}
+          defaultEntryKind={modalDefaults.entryKind}
           editingTransaction={editingTransaction}
+          editingIncome={editingIncome}
           onSave={store.saveTransaction}
+          onSaveIncome={store.saveIncome}
         />
       )}
 

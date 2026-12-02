@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Calendar,
   CreditCard as CardIcon,
   LayoutDashboard,
   PiggyBank,
@@ -7,18 +8,18 @@ import {
   Users,
 } from 'lucide-react';
 
-export type TabId = 'overview' | 'cards' | 'couple' | 'piggy' | 'annual';
+export type TabId = 'overview' | 'cards' | 'couple' | 'piggy' | 'planning' | 'annual';
 
 interface BottomNavProps {
   activeTab: TabId;
-  coupleTabLabel: string;
+  hasPartner: boolean;
   onSelectTab: (tab: TabId) => void;
   onOpenAddModal: () => void;
 }
 
 export const BottomNav: React.FC<BottomNavProps> = ({
   activeTab,
-  coupleTabLabel,
+  hasPartner,
   onSelectTab,
   onOpenAddModal,
 }) => {
@@ -31,14 +32,20 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     { id: 'cards', label: 'Cartões', icon: CardIcon },
   ];
 
+  // Modo casal: Casa + Agenda (PigBank fica no topo) | Modo individual: PigBank + Agenda
   const rightTabs: Array<{
     id: TabId;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
-  }> = [
-    { id: 'couple', label: coupleTabLabel, icon: Users },
-    { id: 'piggy', label: 'PigBank', icon: PiggyBank },
-  ];
+  }> = hasPartner
+    ? [
+        { id: 'couple', label: 'Casa', icon: Users },
+        { id: 'planning', label: 'Agenda', icon: Calendar },
+      ]
+    : [
+        { id: 'piggy', label: 'PigBank', icon: PiggyBank },
+        { id: 'planning', label: 'Agenda', icon: Calendar },
+      ];
 
   const renderTab = (tab: {
     id: TabId;
@@ -52,7 +59,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         key={tab.id}
         type="button"
         onClick={() => onSelectTab(tab.id)}
-        className={`flex flex-col items-center justify-center py-1.5 rounded-xl transition ${
+        className={`flex flex-col items-center justify-center py-1.5 rounded-xl transition active:scale-95 ${
           active ? 'text-emerald-700 font-bold' : 'text-slate-400 hover:text-slate-600'
         }`}
       >
@@ -67,19 +74,16 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       <div className="max-w-xl mx-auto grid grid-cols-5 items-end px-1.5 pt-1.5">
         {leftTabs.map(renderTab)}
 
-        {/* Botão central + Gasto integrado na barra (nunca sobrepõe conteúdo nem fica atrás do menu no iPhone) */}
-        <div className="flex flex-col items-center justify-center -mt-4 pb-1">
+        {/* Botão central + integrado na barra (sem título, abre Gasto ou Receita) */}
+        <div className="flex items-center justify-center -mt-3 pb-1.5">
           <button
             type="button"
             onClick={onOpenAddModal}
             className="w-12 h-12 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white shadow-lg shadow-emerald-600/35 flex items-center justify-center transition ring-4 ring-white"
-            aria-label="Lançar novo gasto"
+            aria-label="Novo lançamento"
           >
             <Plus className="w-6 h-6 stroke-[2.5]" />
           </button>
-          <span className="text-[10px] font-bold text-emerald-700 mt-0.5 leading-tight">
-            Gasto
-          </span>
         </div>
 
         {rightTabs.map(renderTab)}

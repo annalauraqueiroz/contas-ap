@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface ModalShellProps {
@@ -41,15 +42,15 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 
   const isDark = headerVariant === 'dark';
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs animate-backdrop-fade pt-safe"
       onClick={(e) => {
         if (canClose && e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className={`w-full ${maxWidthClassName} bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92dvh] flex flex-col overflow-hidden`}
+        className={`w-full ${maxWidthClassName} bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden animate-sheet-up`}
       >
         <div
           className={`flex items-start justify-between gap-3 px-5 py-4 shrink-0 ${
@@ -95,6 +96,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

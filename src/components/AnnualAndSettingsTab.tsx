@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Settings, Table2 } from 'lucide-react';
-import { AppTheme, CyclePreferences, FinanceState } from '../types/finance';
+import { AppTheme, CyclePreferences, FinanceState, IncomeSourceType } from '../types/finance';
 import {
   calculateMonthSummary,
   makeMonthKey,
   MONTH_SHORT,
   parseMonthKey,
 } from '../utils/calculations';
+import { CdiRatesCache } from '../services/cdiService';
 import { AnnualProjectionTable } from './settings/AnnualProjectionTable';
 import { SettingsView } from './settings/SettingsView';
 import { SegmentedControl } from './ui/SegmentedControl';
@@ -16,9 +17,12 @@ interface AnnualAndSettingsTabProps {
   currentMonthKey: string;
   cyclePrefs: CyclePreferences;
   currentTheme: AppTheme;
+  cdiCache?: CdiRatesCache | null;
   onChangeTheme: (theme: AppTheme) => void;
   onOpenWelcomeTour: () => void;
   onOpenCycleConfig: () => void;
+  onSetIncomeSource: (source: IncomeSourceType, piggyBankId?: string) => void;
+  onGoToPiggyBank: () => void;
   onSelectMonth: (monthKey: string) => void;
   onUpdateSalary: (monthKey: string, salary: number, extraIncome: number) => void;
   onUpdateWarningThreshold: (threshold: number) => void;
@@ -32,9 +36,12 @@ export const AnnualAndSettingsTab: React.FC<AnnualAndSettingsTabProps> = ({
   currentMonthKey,
   cyclePrefs,
   currentTheme,
+  cdiCache,
   onChangeTheme,
   onOpenWelcomeTour,
   onOpenCycleConfig,
+  onSetIncomeSource,
+  onGoToPiggyBank,
   onSelectMonth,
   onUpdateSalary,
   onUpdateWarningThreshold,
@@ -50,16 +57,16 @@ export const AnnualAndSettingsTab: React.FC<AnnualAndSettingsTabProps> = ({
   const hasPartner = state.profile.hasPartner;
 
   const currentSummary = useMemo(
-    () => calculateMonthSummary(state, currentMonthKey),
-    [state, currentMonthKey]
+    () => calculateMonthSummary(state, currentMonthKey, cdiCache),
+    [state, currentMonthKey, cdiCache]
   );
 
   const annualSummaries = useMemo(
     () =>
       Array.from({ length: 12 }, (_, idx) =>
-        calculateMonthSummary(state, makeMonthKey(currentYear, idx))
+        calculateMonthSummary(state, makeMonthKey(currentYear, idx), cdiCache)
       ),
-    [state, currentYear]
+    [state, currentYear, cdiCache]
   );
 
   const handleExportCsv = () => {
@@ -68,7 +75,10 @@ export const AnnualAndSettingsTab: React.FC<AnnualAndSettingsTabProps> = ({
     const fmt = (n: number) => `"R$ ${n.toFixed(2).replace('.', ',')}"`;
 
     rows.push(
-      ['Renda + Extras', ...annualSummaries.map((s) => fmt(s.salary + s.extraIncome))].join(';')
+      [
+        'Renda + Extras',
+        ...annualSummaries.map((s) => fmt(s.salary + s.extraIncome + s.scheduledIncomesTotal)),
+      ].join(';')
     );
     if (hasPartner) {
       rows.push(
@@ -152,9 +162,12 @@ export const AnnualAndSettingsTab: React.FC<AnnualAndSettingsTabProps> = ({
           currentSummary={currentSummary}
           cyclePrefs={cyclePrefs}
           currentTheme={currentTheme}
+          cdiCache={cdiCache}
           onChangeTheme={onChangeTheme}
           onOpenWelcomeTour={onOpenWelcomeTour}
           onOpenCycleConfig={onOpenCycleConfig}
+          onSetIncomeSource={onSetIncomeSource}
+          onGoToPiggyBank={onGoToPiggyBank}
           onUpdateSalary={onUpdateSalary}
           onUpdateWarningThreshold={onUpdateWarningThreshold}
           onImportState={onImportState}

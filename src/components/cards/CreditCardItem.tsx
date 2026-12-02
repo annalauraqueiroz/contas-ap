@@ -91,12 +91,24 @@ const CardTransactionRow: React.FC<{
               Assinatura
             </span>
           )}
-          {!tx.isRecurring && tx.installments > 1 && (
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700">
-              {item.installmentIndex}/{tx.installments} · até{' '}
-              {formatMonthShort(addMonths(tx.startMonth, tx.installments - 1))}
-            </span>
-          )}
+          {!tx.isRecurring && tx.installments > 1 && (() => {
+            const isLastInstallment = item.installmentIndex === tx.installments;
+            return (
+              <span
+                className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
+                  isLastInstallment
+                    ? 'bg-amber-100 text-amber-800'
+                    : 'bg-slate-100 text-slate-700'
+                }`}
+              >
+                {isLastInstallment
+                  ? `🎉 ${item.installmentIndex}/${tx.installments} · Última parcela`
+                  : `${item.installmentIndex}/${tx.installments} · até ${formatMonthShort(
+                      addMonths(tx.startMonth, tx.installments - 1)
+                    )}`}
+              </span>
+            );
+          })()}
           {hasPartner && item.partnerPart > 0 && (
             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700">
               {partnerName} {tx.partnerSharePct}% ({formatBRL(item.partnerPart)})
@@ -241,6 +253,67 @@ export const CreditCardItem: React.FC<CreditCardItemProps> = ({
           !isReordering && !isEditingCard ? 'cursor-pointer select-none' : ''
         }`}
       >
+        {isEditingCard && !isReordering ? (
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => {
+              e.preventDefault();
+              commitCardEdit();
+            }}
+            className="space-y-2.5"
+          >
+            <div className="grid grid-cols-12 gap-2">
+              <div className="col-span-8">
+                <label className="block text-[10px] font-semibold text-white/80 mb-1">
+                  Nome do cartão
+                </label>
+                <input
+                  type="text"
+                  autoFocus
+                  value={editCardName}
+                  onChange={(e) => setEditCardName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setIsEditingCard(false);
+                  }}
+                  placeholder="Nome do cartão"
+                  className="w-full rounded-xl bg-white/95 text-slate-900 px-3 py-1.5 text-sm font-bold focus:outline-none"
+                />
+              </div>
+              <div className="col-span-4">
+                <label className="block text-[10px] font-semibold text-white/80 mb-1">
+                  Dia venc.
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={editCardDueDay}
+                  onChange={(e) => setEditCardDueDay(e.target.value.replace(/\D/g, '').slice(0, 2))}
+                  placeholder="Ex: 10"
+                  title="Dia de vencimento"
+                  className="w-full rounded-xl bg-white/95 text-slate-900 px-2.5 py-1.5 text-sm font-bold text-center tabular-nums focus:outline-none"
+                />
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsEditingCard(false)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/15 text-white hover:bg-white/25 text-xs font-bold transition"
+              >
+                <X className="w-3.5 h-3.5" />
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-emerald-400 text-emerald-950 hover:bg-emerald-300 text-xs font-extrabold transition"
+              >
+                <Check className="w-3.5 h-3.5" />
+                Salvar
+              </button>
+            </div>
+          </form>
+        ) : (
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-start gap-2 min-w-0 flex-1">
             {isReordering && (
@@ -273,80 +346,30 @@ export const CreditCardItem: React.FC<CreditCardItemProps> = ({
               </div>
             )}
 
-            {isEditingCard && !isReordering ? (
-              <form
-                onClick={(e) => e.stopPropagation()}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  commitCardEdit();
-                }}
-                className="flex-1 space-y-1.5 mr-2"
-              >
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    autoFocus
-                    value={editCardName}
-                    onChange={(e) => setEditCardName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') setIsEditingCard(false);
-                    }}
-                    placeholder="Nome do cartão"
-                    className="flex-1 min-w-0 rounded-xl bg-white/95 text-slate-900 px-2.5 py-1 text-sm font-bold focus:outline-none"
-                  />
-                  <input
-                    type="number"
-                    min={1}
-                    max={31}
-                    value={editCardDueDay}
-                    onChange={(e) => setEditCardDueDay(e.target.value)}
-                    placeholder="Dia"
-                    title="Dia de vencimento"
-                    className="w-14 rounded-xl bg-white/95 text-slate-900 px-2 py-1 text-xs font-bold text-center focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    className="p-1.5 rounded-xl bg-emerald-400 text-emerald-950 hover:bg-emerald-300 transition shrink-0"
-                    aria-label="Salvar nome do cartão"
-                  >
-                    <Check className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsEditingCard(false)}
-                    className="p-1.5 rounded-xl bg-white/15 text-white hover:bg-white/25 transition shrink-0"
-                    aria-label="Cancelar edição"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!isReordering) startCardEdit();
-                }}
-                className="text-left group min-w-0"
-                title="Toque para editar o nome ou dia de vencimento"
-              >
-                <div className="flex items-center gap-2">
-                  <CardIcon className="w-4 h-4 opacity-85 shrink-0" />
-                  <h3 className="text-base font-extrabold tracking-tight truncate group-hover:underline">
-                    {cs.card.name}
-                  </h3>
-                  {!isReordering && (
-                    <Pencil className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 shrink-0" />
-                  )}
-                </div>
-                <p className="text-[11px] opacity-80 mt-0.5">
-                  {cs.card.dueDay
-                    ? `Vencimento dia ${String(cs.card.dueDay).padStart(2, '0')}`
-                    : 'Definir vencimento'}
-                </p>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!isReordering) startCardEdit();
+              }}
+              className="text-left group min-w-0"
+              title="Toque para editar o nome ou dia de vencimento"
+            >
+              <div className="flex items-center gap-2">
+                <CardIcon className="w-4 h-4 opacity-85 shrink-0" />
+                <h3 className="text-base font-extrabold tracking-tight truncate group-hover:underline">
+                  {cs.card.name}
+                </h3>
+                {!isReordering && (
+                  <Pencil className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 shrink-0" />
+                )}
+              </div>
+              <p className="text-[11px] opacity-80 mt-0.5">
+                {cs.card.dueDay
+                  ? `Vencimento dia ${String(cs.card.dueDay).padStart(2, '0')}`
+                  : 'Definir vencimento'}
+              </p>
+            </button>
           </div>
 
           <div className="flex items-start gap-1.5 shrink-0">
@@ -371,10 +394,14 @@ export const CreditCardItem: React.FC<CreditCardItemProps> = ({
                   }`}
                   title={
                     isDefaultCard
-                      ? 'Cartão principal (pré-selecionado em Novo Gasto)'
+                      ? 'Cartão principal (toque novamente para remover dos favoritos)'
                       : 'Definir como cartão principal'
                   }
-                  aria-label={`Definir ${cs.card.name} como cartão principal`}
+                  aria-label={
+                    isDefaultCard
+                      ? `Remover ${cs.card.name} como cartão principal`
+                      : `Definir ${cs.card.name} como cartão principal`
+                  }
                 >
                   <Star className={`w-3.5 h-3.5 ${isDefaultCard ? 'fill-amber-300' : ''}`} />
                 </button>
@@ -393,6 +420,7 @@ export const CreditCardItem: React.FC<CreditCardItemProps> = ({
             )}
           </div>
         </div>
+        )}
 
         {!isReordering && (
           <div className="mt-3 pt-2.5 border-t border-white/15 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
