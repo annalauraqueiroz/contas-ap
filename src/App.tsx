@@ -161,6 +161,7 @@ export function App() {
             allTransactions={state.transactions}
             isPaymentMonth={monthKey === cycle.paymentMonth}
             isOpenCardMonth={monthKey === cycle.openCardMonth}
+            isCoupleSettled={Boolean(state.settledMonths[monthKey]?.settled)}
             onGoToCards={(cardId) => {
               setSelectedCardId(cardId ?? null);
               setActiveTab('cards');

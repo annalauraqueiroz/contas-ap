@@ -355,16 +355,28 @@ export function useFinanceStore() {
   const toggleSettled = useCallback(
     (monthKey: string) => {
       mutateState((prev) => {
-        const current = prev.settledMonths[monthKey]?.settled;
+        const nextSettled = !prev.settledMonths[monthKey]?.settled;
         return {
           ...prev,
           settledMonths: {
             ...prev.settledMonths,
             [monthKey]: {
-              settled: !current,
-              settledAt: !current ? new Date().toISOString() : undefined,
+              settled: nextSettled,
+              settledAt: nextSettled ? new Date().toISOString() : undefined,
             },
           },
+          // Sincroniza o status de pagamento das contas fixas compartilhadas da casa no mês
+          fixedBills: prev.fixedBills.map((bill) =>
+            bill.splitType === 'shared'
+              ? {
+                  ...bill,
+                  paidMonths: {
+                    ...bill.paidMonths,
+                    [monthKey]: nextSettled,
+                  },
+                }
+              : bill
+          ),
         };
       });
     },

@@ -23,6 +23,7 @@ interface OverviewTabProps {
   openCardMonth: string;
   isPaymentMonth: boolean;
   isOpenCardMonth: boolean;
+  isCoupleSettled: boolean;
   onToggleBillPaid: (billId: string) => void;
   onToggleCardPaid: (cardId: string) => void;
   onOpenNewFixedBill: () => void;
@@ -44,6 +45,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   openCardMonth,
   isPaymentMonth,
   isOpenCardMonth,
+  isCoupleSettled,
   onToggleBillPaid,
   onToggleCardPaid,
   onOpenNewFixedBill,
@@ -110,9 +112,17 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                   <Users className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-emerald-800">
-                    Acerto da Casa com {partnerName}
-                  </p>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <p className="text-xs font-semibold text-emerald-800">
+                      Acerto da Casa com {partnerName}
+                    </p>
+                    {isCoupleSettled && (
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-600 text-white">
+                        <CheckCircle2 className="w-3 h-3" />
+                        Acertado
+                      </span>
+                    )}
+                  </div>
                   {Math.abs(summary.netOwnerToPartner) < 0.01 ? (
                     <p className="text-base font-extrabold text-slate-900">
                       Tudo zerado este mês
