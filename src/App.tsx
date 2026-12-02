@@ -282,7 +282,6 @@ export function App() {
         monthKey={monthKey}
         onChangeMonth={setMonthKey}
         cycle={cycle}
-        cyclePrefs={cyclePrefs}
         paymentMonthSummary={paymentMonthSummary}
         theme={theme}
         onChangeTheme={setTheme}
