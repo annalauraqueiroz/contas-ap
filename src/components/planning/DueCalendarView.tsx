@@ -6,7 +6,6 @@ import {
   Circle,
   CreditCard as CardIcon,
   Home,
-  Sparkles,
 } from 'lucide-react';
 import { CyclePreferences, FixedBill, IncomeEntry } from '../../types/finance';
 import {
@@ -282,11 +281,12 @@ export const DueCalendarView: React.FC<DueCalendarViewProps> = ({
                 }`}
               >
                 {hasClosing && (
-                  <Sparkles
-                    className={`w-2.5 h-2.5 absolute top-1 right-1 ${
-                      isSelected ? 'text-amber-300' : 'text-amber-500'
-                    }`}
-                  />
+                  <span
+                    className="text-[9px] leading-none absolute top-0.5 right-0.5"
+                    aria-hidden="true"
+                  >
+                    💳
+                  </span>
                 )}
                 {hasPayday && (
                   <span
@@ -343,7 +343,7 @@ export const DueCalendarView: React.FC<DueCalendarViewProps> = ({
             Salário
           </span>
           <span className="inline-flex items-center gap-1 font-semibold text-amber-700">
-            <Sparkles className="w-2.5 h-2.5 text-amber-500" />
+            <span className="text-[10px] leading-none">💳</span>
             Virada cartão
           </span>
         </div>
@@ -422,7 +422,9 @@ export const DueCalendarView: React.FC<DueCalendarViewProps> = ({
                             💸
                           </span>
                         ) : (
-                          <Sparkles className="w-3.5 h-3.5" />
+                          <span className="text-sm leading-none" aria-hidden="true">
+                            💳
+                          </span>
                         )}
                       </div>
                     )}
