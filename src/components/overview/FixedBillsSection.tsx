@@ -105,21 +105,21 @@ export const FixedBillsSection: React.FC<FixedBillsSectionProps> = ({
                         className="min-w-0 flex-1 text-left group"
                         title="Toque para editar esta conta"
                       >
-                        <div className="flex items-center gap-1.5 flex-wrap">
+                        <div className="flex items-center gap-x-1.5 gap-y-0.5 flex-wrap">
                           <p
-                            className={`text-sm font-semibold truncate group-hover:text-emerald-700 transition ${
+                            className={`text-sm font-semibold leading-snug truncate group-hover:text-emerald-700 transition ${
                               isPaid ? 'line-through text-slate-400' : 'text-slate-900'
                             }`}
                           >
                             {bill.name}
                           </p>
                           {bill.kind === 'reserve' && (
-                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700">
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 leading-none">
                               Reserva
                             </span>
                           )}
                           {paidOnCardName && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-800">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-800 leading-none">
                               <CardIcon className="w-2.5 h-2.5" />
                               {paidOnCardName}
                               {targetInvoiceMonth
@@ -128,16 +128,13 @@ export const FixedBillsSection: React.FC<FixedBillsSectionProps> = ({
                             </span>
                           )}
                           {profile.hasPartner && bill.splitType === 'shared' && (
-                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700">
-                              Casa ·{' '}
-                              {bill.paidBy === 'partner'
-                                ? `${partnerName} (${bill.ownerSharePct}%)`
-                                : `Você (${100 - bill.ownerSharePct}% ${partnerName})`}
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 leading-none">
+                              Casa
                             </span>
                           )}
                         </div>
 
-                        <div className="text-[11px] text-slate-500 tabular-nums flex items-center gap-1">
+                        <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums flex items-center gap-1">
                           {paidOnCardName && targetInvoiceMonth ? (
                             <>
                               <span>Entra na fatura de {formatMonthShort(targetInvoiceMonth)}</span>
