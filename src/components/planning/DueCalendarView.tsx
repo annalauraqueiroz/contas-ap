@@ -83,7 +83,12 @@ export const DueCalendarView: React.FC<DueCalendarViewProps> = ({
         const list = map.get(clampedDay) ?? [];
         list.push(normalized);
         map.set(clampedDay, list);
-        if (ev.kind === 'bill' || ev.kind === 'card' || ev.kind === 'income') {
+        if (
+          ev.kind === 'bill' ||
+          ev.kind === 'card' ||
+          ev.kind === 'income' ||
+          ev.kind === 'closing'
+        ) {
           dueList.push(normalized);
         }
       };
@@ -265,6 +270,8 @@ export const DueCalendarView: React.FC<DueCalendarViewProps> = ({
                 className={`h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 transition relative ${
                   isSelected
                     ? 'bg-slate-900 text-white shadow-sm'
+                    : hasClosing
+                    ? 'bg-amber-100 text-amber-900 ring-1.5 ring-amber-400 shadow-2xs'
                     : isToday
                     ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-400'
                     : hasPending
@@ -272,6 +279,13 @@ export const DueCalendarView: React.FC<DueCalendarViewProps> = ({
                     : 'hover:bg-slate-50 text-slate-700'
                 }`}
               >
+                {hasClosing && (
+                  <Sparkles
+                    className={`w-2.5 h-2.5 absolute top-1 right-1 ${
+                      isSelected ? 'text-amber-300' : 'text-amber-500'
+                    }`}
+                  />
+                )}
                 <span className="text-xs font-bold tabular-nums leading-none">{day}</span>
                 <div className="flex items-center justify-center gap-0.5 h-2">
                   {hasBill && (
@@ -291,7 +305,7 @@ export const DueCalendarView: React.FC<DueCalendarViewProps> = ({
                   {(hasPayday || hasIncome) && (
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   )}
-                  {hasClosing && <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />}
+                  {hasClosing && <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />}
                 </div>
               </button>
             );
@@ -312,8 +326,8 @@ export const DueCalendarView: React.FC<DueCalendarViewProps> = ({
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
             Receita / Pago
           </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-amber-400" />
+          <span className="inline-flex items-center gap-1 font-semibold text-amber-700">
+            <Sparkles className="w-2.5 h-2.5 text-amber-500" />
             Virada cartão
           </span>
         </div>
@@ -327,11 +341,16 @@ export const DueCalendarView: React.FC<DueCalendarViewProps> = ({
               ? `Dia ${String(selectedDay).padStart(2, '0')} de ${formatMonthLabel(summary.monthKey)}`
               : 'Agenda do mês'}
           </h3>
-          {selectedDay === null && allDueEvents.length > 0 && (
-            <span className="text-[11px] font-bold text-slate-500 tabular-nums">
-              {allDueEvents.filter((e) => e.isPaid).length}/{allDueEvents.length} concluídos
-            </span>
-          )}
+          {selectedDay === null &&
+            (() => {
+              const actionable = allDueEvents.filter((e) => e.kind !== 'closing');
+              if (actionable.length === 0) return null;
+              return (
+                <span className="text-[11px] font-bold text-slate-500 tabular-nums">
+                  {actionable.filter((e) => e.isPaid).length}/{actionable.length} concluídos
+                </span>
+              );
+            })()}
         </div>
 
         {displayedEvents.length === 0 ? (
@@ -403,6 +422,8 @@ export const DueCalendarView: React.FC<DueCalendarViewProps> = ({
                           className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-md tabular-nums shrink-0 ${
                             isIncome
                               ? 'bg-emerald-50 text-emerald-700'
+                              : ev.kind === 'closing'
+                              ? 'bg-amber-100 text-amber-800'
                               : 'bg-slate-100 text-slate-700'
                           }`}
                         >
