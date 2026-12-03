@@ -7,7 +7,6 @@ import {
   CreditCard as CardIcon,
   Home,
   Sparkles,
-  Wallet,
 } from 'lucide-react';
 import { CyclePreferences, FixedBill, IncomeEntry } from '../../types/finance';
 import {
@@ -87,7 +86,8 @@ export const DueCalendarView: React.FC<DueCalendarViewProps> = ({
           ev.kind === 'bill' ||
           ev.kind === 'card' ||
           ev.kind === 'income' ||
-          ev.kind === 'closing'
+          ev.kind === 'closing' ||
+          ev.kind === 'payday'
         ) {
           dueList.push(normalized);
         }
@@ -272,6 +272,8 @@ export const DueCalendarView: React.FC<DueCalendarViewProps> = ({
                     ? 'bg-slate-900 text-white shadow-sm'
                     : hasClosing
                     ? 'bg-amber-100 text-amber-900 ring-1.5 ring-amber-400 shadow-2xs'
+                    : hasPayday
+                    ? 'bg-emerald-100 text-emerald-900 ring-1.5 ring-emerald-400 shadow-2xs'
                     : isToday
                     ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-400'
                     : hasPending
@@ -285,6 +287,16 @@ export const DueCalendarView: React.FC<DueCalendarViewProps> = ({
                       isSelected ? 'text-amber-300' : 'text-amber-500'
                     }`}
                   />
+                )}
+                {hasPayday && (
+                  <span
+                    className={`text-[9px] leading-none absolute top-0.5 ${
+                      hasClosing ? 'left-0.5' : 'right-0.5'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    💸
+                  </span>
                 )}
                 <span className="text-xs font-bold tabular-nums leading-none">{day}</span>
                 <div className="flex items-center justify-center gap-0.5 h-2">
@@ -326,6 +338,10 @@ export const DueCalendarView: React.FC<DueCalendarViewProps> = ({
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
             Receita / Pago
           </span>
+          <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+            <span className="text-[10px] leading-none">💸</span>
+            Salário
+          </span>
           <span className="inline-flex items-center gap-1 font-semibold text-amber-700">
             <Sparkles className="w-2.5 h-2.5 text-amber-500" />
             Virada cartão
@@ -343,7 +359,9 @@ export const DueCalendarView: React.FC<DueCalendarViewProps> = ({
           </h3>
           {selectedDay === null &&
             (() => {
-              const actionable = allDueEvents.filter((e) => e.kind !== 'closing');
+              const actionable = allDueEvents.filter(
+                (e) => e.kind !== 'closing' && e.kind !== 'payday'
+              );
               if (actionable.length === 0) return null;
               return (
                 <span className="text-[11px] font-bold text-slate-500 tabular-nums">
@@ -400,7 +418,9 @@ export const DueCalendarView: React.FC<DueCalendarViewProps> = ({
                         }`}
                       >
                         {ev.kind === 'payday' ? (
-                          <Wallet className="w-3.5 h-3.5" />
+                          <span className="text-sm leading-none" aria-hidden="true">
+                            💸
+                          </span>
                         ) : (
                           <Sparkles className="w-3.5 h-3.5" />
                         )}
@@ -420,7 +440,7 @@ export const DueCalendarView: React.FC<DueCalendarViewProps> = ({
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span
                           className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-md tabular-nums shrink-0 ${
-                            isIncome
+                            isIncome || ev.kind === 'payday'
                               ? 'bg-emerald-50 text-emerald-700'
                               : ev.kind === 'closing'
                               ? 'bg-amber-100 text-amber-800'
